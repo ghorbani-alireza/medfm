@@ -4,17 +4,14 @@
 .secrets/
 token.py
 
-# Raw data
-/io/real_data/
-
-
-
 # when using uv sync it will create .venv and install project dependencies
 .venv/
 
-# Include the TabPFN source copies and their required assets.
-#!/vendor/
-#!/vendor/**
+# TabPFN source copies. They are tracked for now, so a normal clone needs no
+# setup. Uncomment the two lines below when vendor/ should stop being tracked;
+# after that, fresh clones must run `python scripts/setup_vendor.py` once.
+# vendor/
+# vendor/**
 
 # Ignore Python caches, including caches generated inside vendor.
 __pycache__/

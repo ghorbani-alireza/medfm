@@ -1,0 +1,30 @@
+COLUMN,Description,decision,available,why
+SUBJECT_ID,SUBJECT ID,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.
+HADM_ID,HADM ID,remove,before prediction,"Identifier, not a clinical predictor."
+ICUSTAY_ID,ICUSTAY ID,remove,before prediction,Identifier used only to keep pairing inside one ICU stay.
+LOS_ICU_days,LOS ICU days,remove,before prediction,Length of stay is known only at discharge; post-hoc.
+first_ICU_stay,First ICU stay,keep,before prediction,Flag for first ICU stay in the admission; known at the insulin event.
+TIMER,TIMER,remove,before prediction,Timestamp used to order/pair events or set the follow-up window; not a predictor.
+STARTTIME,STARTTIME,remove,before prediction,Timestamp used to order/pair events or set the follow-up window; not a predictor.
+INPUT,INPUT,keep,before prediction,Bolus dose U; set to 0 for infusions because INPUT there is rate x duration (future information).
+INPUT_HRS,INPUT HRS,keep,before prediction,Infusion rate U/hr; set to 0 for boluses where the field is structurally absent.
+ENDTIME,ENDTIME,remove,before prediction,Timestamp used to order/pair events or set the follow-up window; not a predictor.
+INSULINTYPE,INSULINTYPE,keep,before prediction,Insulin acting type; dummy encoded by the loader.
+EVENT,EVENT,keep,before prediction,Insulin route; dummy encoded by the loader.
+INFXSTOP,INFXSTOP,remove,before prediction,Infusion discontinued flag; leaks the later glucose outcome.
+GLCTIMER,GLCTIMER,remove,before prediction,Timestamp used to order/pair events or set the follow-up window; not a predictor.
+GLC,GLC,target,after prediction,Next glucose after ENDTIME defines y_glucose_normal (70-180 mg/dL = 1).
+GLCSOURCE,GLCSOURCE,remove,before prediction,Curation provenance of the outcome reading; mostly missing on insulin rows.
+GLCTIMER_AL,GLCTIMER AL,remove,before prediction,Timestamp used to order/pair events or set the follow-up window; not a predictor.
+GLC_AL,GLC AL,keep,before prediction,Paired glucose measured before STARTTIME; used as glucose_before_insulin.
+GLCSOURCE_AL,GLCSOURCE AL,remove,before prediction,Curation provenance of the paired reading; not a clinical variable.
+RULE,RULE,remove,before prediction,Pairing rule 1-4; rules 2-4 can select a reading after the insulin event.
+Repeated,Repeated,remove,before prediction,Pairing provenance flag; not a clinical predictor.
+bolus_dose_u,Bolus dose u,keep,before prediction,"Renamed INPUT; actual dose for boluses, structural 0 for infusions."
+infusion_rate_u_hr,Infusion rate u hr,keep,before prediction,"Renamed INPUT_HRS; actual rate for infusions, structural 0 for boluses."
+glucose_before_insulin,Glucose before insulin,keep,before prediction,Pre-insulin glucose; pairing requires GLCTIMER_AL < STARTTIME.
+minutes_since_glucose,Minutes since glucose,keep,before prediction,Time gap to the pre-insulin glucose measurement.
+INSULINTYPE_Short,INSULINTYPE Short,keep,before prediction,Dummy column replacing the raw categorical insulin type.
+EVENT_BOLUS_PUSH,EVENT BOLUS PUSH,keep,before prediction,Dummy column replacing the raw categorical insulin route.
+EVENT_INFUSION,EVENT INFUSION,keep,before prediction,Dummy column replacing the raw categorical insulin route.
+y_glucose_normal,Y glucose normal,target,after prediction,Binary label: next glucose within 70-180 mg/dL.

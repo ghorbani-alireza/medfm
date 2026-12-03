@@ -48,7 +48,11 @@ def main(argv=None):
     parser.add_argument('--jobs', type=int, default=10, help='Worker processes for sensitivity/resampling (default: 10)')
     parser.add_argument('--settings', nargs='+', metavar='ID',
                         help='Setting IDs (pilot default: 2; simulation/sensitivity default: all)')
-    parser.add_argument('--datasets', nargs='+', choices=['echo', 'glucose', 'blood_gas'],
+    parser.add_argument('--datasets', nargs='+',
+                        choices=[
+                            'echo', 'glucose', 'blood_gas',
+                            'mimic_iv_ed', 'inspire',
+                        ],
                         help='Resampling datasets (default: all)')
     args = parser.parse_args(argv)
     if args.jobs < 1:
@@ -79,6 +83,8 @@ def main(argv=None):
         load_blood_gas_data,
         load_echo_data,
         load_glucose_data,
+        load_mimic_iv_ed_data,
+        load_inspire_data,
         save_outputs,
         simulation,
     )
@@ -101,6 +107,8 @@ def main(argv=None):
             'echo': ('case_study_1_echo_notes', load_echo_data),
             'glucose': ('case_study_2_blood_glucose_management_1', load_glucose_data),
             'blood_gas': ('case_study_3_blood_gas_oximetry', load_blood_gas_data),
+            'mimic_iv_ed': ('case_study_5_mimic_iv_ed', load_mimic_iv_ed_data),
+            'inspire': ('case_study_8_inspire', load_inspire_data),
         }
         selected = dict.fromkeys(args.datasets if args.datasets is not None else available_datasets)
         datasets = [(name, *available_datasets[name]) for name in selected]

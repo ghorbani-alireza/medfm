@@ -1,4 +1,4 @@
-"""Real-data loaders for the three medical tabular benchmarks.
+"""Real-data loaders for the medical tabular benchmarks.
 
 Every loader returns ``(X, y, groups)``:
 
@@ -10,6 +10,24 @@ Every loader returns ``(X, y, groups)``:
 
 import pandas as pd
 import numpy as np
+
+
+def _read_pickle_auto(path):
+	"""Read a benchmark pickle, whether it is raw or gzip-compressed.
+
+	Pandas normally chooses decompression from the filename extension, so a
+	gzip stream saved behind a plain ``.pkl`` name is read as raw bytes. This
+	helper checks the first two bytes instead: ``\\x1f\\x8b`` is the gzip magic
+	number. Compressed and uncompressed benchmark files can therefore share the
+	same ``.pkl`` suffix.
+	"""
+	# Read only the header; the rest of the file is handled by pandas.
+	with open(path, "rb") as handle:
+		magic = handle.read(2)
+
+	# The gzip magic number means the file needs explicit decompression.
+	compression = "gzip" if magic == b"\x1f\x8b" else None
+	return pd.read_pickle(path, compression=compression)
 
 
 def load_echo_data(path):
@@ -28,7 +46,7 @@ def load_echo_data(path):
 	DOI 10.1186/2110-5820-1-6).
 	"""
 	data1_path = path + "data1_echo_notes.pkl"
-	df1 = pd.read_pickle(data1_path)
+	df1 = _read_pickle_auto(data1_path)
 
 	# Step 1 -- define the target.
 	#  0 as normal and -2, -1, 1, 2, 3 as (DOI 10.13026/xhrz-ht59)
@@ -97,7 +115,7 @@ def load_glucose_data(path):
 
 	"""
 	data2_path = path + "data2_blood_glucose_management.pkl"
-	df2 = pd.read_pickle(data2_path)
+	df2 = _read_pickle_auto(data2_path)
 
 	df = df2.copy()
 
@@ -243,7 +261,7 @@ def load_blood_gas_data(path):
 	that cross-source case.
 	"""
 	data3_path = path + "data3_blood_gas_oximetry.pkl" 
-	df3 = pd.read_pickle(data3_path)
+	df3 = _read_pickle_auto(data3_path)
 
 	# Step 1: label hypoxemia. SaO2 below 88% is class 1; 88% or above
 	# is class 0. The cutoff comes from the pulse-oximetry bias literature
@@ -293,3 +311,105 @@ def load_blood_gas_data(path):
 	y_df3 = df_temp['y'].astype(int)
 
 	return X_df3, y_df3, groups
+
+
+def load_mimic_iv_ed_data(path):
+	"""Predict hospital admission from the MIMIC-IV-ED triage assessment.
+
+	Source: MIMIC-IV-ED v2.2 ``edstays`` joined to the first ``triage`` row
+	for each ED stay.
+	"""
+	ED_FEATURES = (
+		"gender", "race", "arrival_transport", "temperature", "heartrate", "resprate",
+		"o2sat", "sbp", "dbp", "pain", "acuity",
+	)
+
+	# Step 1: read the prepared pickle.
+	df = _read_pickle_auto(path + "data5_mimic_iv_ed.pkl")
+
+	# Step 2: define the target and group key. A linked hadm_id becomes
+	# __target__ (1 = hospital admission after the ED stay), and subject_id
+	# becomes __group__.
+	y = df["__target__"].astype(int).reset_index(drop=True)
+	groups = df["__group__"].reset_index(drop=True)
+
+	# Step 3: keep only the triage predictors in ED_FEATURES. Excluded columns:
+	#   * subject_id (kept only as __group__), stay_id, intime, outtime;
+	#   * disposition: post-ED outcome and a direct leak of the admission target;
+	#   * chiefcomplaint: free text, not part of the structured triage set;
+	#   * diagnosis, medication, and repeated vital-sign tables: recorded after
+	#     triage, so they are not available at prediction time.
+	# pain is coerced to numeric; free text such as "Unable to assess" becomes
+	# NaN instead of a high-cardinality categorical.
+	df = df.loc[:, list(ED_FEATURES)].reset_index(drop=True)
+
+	# Step 4: shuffle patient order once, then order the rows by that
+	# permutation. The group key makes resampling sample patients, not rows.
+	rng = np.random.default_rng(42)
+	order = {
+		gid: i
+		for i, gid in enumerate(rng.permutation(groups.drop_duplicates().to_numpy()))
+	}
+	perm = np.argsort(groups.map(order).to_numpy(), kind="stable")
+	df = df.iloc[perm].reset_index(drop=True)
+	y = y.iloc[perm].reset_index(drop=True)
+	groups = groups.iloc[perm].reset_index(drop=True)
+
+	# Step 5: dummy encode categoricals, drop constants, and use float32.
+	num = df.select_dtypes(include=["number", "bool"])
+	cat = df.select_dtypes(include=["object", "category", "string"])
+	cat = cat.drop(columns=[c for c in cat.columns if cat[c].nunique(dropna=True) > 50], errors="ignore")
+	X = pd.concat([num, pd.get_dummies(cat, drop_first=True)], axis=1)
+	X = X.drop(columns=[c for c in X.columns if X[c].nunique(dropna=True) <= 1], errors="ignore")
+	return X.astype("float32"), y, groups
+
+
+def load_inspire_data(path):
+	"""Predict ICU admission after surgery in the Korean INSPIRE cohort.
+
+	Source: INSPIRE v1.4.2 ``operations`` table; one row per operation.
+	"""
+	INSPIRE_FEATURES = (
+		"age", "sex", "weight", "height", "bmi", "race", "asa", "emop", "department",
+		"antype", "procedure_chapter", "op_duration_h",
+	)
+
+	# Step 1: read the prepared pickle.
+	df = _read_pickle_auto(path + "data8_inspire.pkl")
+
+	# Step 2: define the target and group key. A non-null icuin_time (ICU
+	# admission within 24 h of surgery) becomes __target__; subject_id becomes
+	# __group__.
+	y = df["__target__"].astype(int).reset_index(drop=True)
+	groups = df["__group__"].reset_index(drop=True)
+
+	# Step 3: keep the preoperative/intraoperative variables in
+	# INSPIRE_FEATURES. bmi, procedure_chapter and op_duration_h are derived
+	# from weight/height, ICD-10-PCS, and OR times. The raw tables contain more
+	# columns, but the prepared pickle keeps only this list. Excluded columns:
+	#   * subject_id (kept only as __group__), hadm_id, op_id, case_id;
+	#   * all raw timestamps and outcomes, including icuout_time and mortality
+	#     times;
+	#   * postoperative labs, which can leak the ICU-admission target;
+	#   * race, which is constant in this extract.
+	df = df.loc[:, list(INSPIRE_FEATURES)].reset_index(drop=True)
+
+	# Step 4: shuffle patient order once, then order the rows by that
+	# permutation. The group key makes resampling sample patients, not rows.
+	rng = np.random.default_rng(42)
+	order = {
+		gid: i
+		for i, gid in enumerate(rng.permutation(groups.drop_duplicates().to_numpy()))
+	}
+	perm = np.argsort(groups.map(order).to_numpy(), kind="stable")
+	df = df.iloc[perm].reset_index(drop=True)
+	y = y.iloc[perm].reset_index(drop=True)
+	groups = groups.iloc[perm].reset_index(drop=True)
+
+	# Step 5: dummy encode categoricals, drop constants, and use float32.
+	num = df.select_dtypes(include=["number", "bool"])
+	cat = df.select_dtypes(include=["object", "category", "string"])
+	cat = cat.drop(columns=[c for c in cat.columns if cat[c].nunique(dropna=True) > 50], errors="ignore")
+	X = pd.concat([num, pd.get_dummies(cat, drop_first=True)], axis=1)
+	X = X.drop(columns=[c for c in X.columns if X[c].nunique(dropna=True) <= 1], errors="ignore")
+	return X.astype("float32"), y, groups

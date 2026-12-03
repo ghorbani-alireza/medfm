@@ -4,7 +4,7 @@
 
 Simulations comparing logistic regression, Random Forest, XGBoost,
 CatBoost, QDA, QUADRO, TabPFN (2.5, 2.6, 3, and 3.5), EXAONE Tabular, and TabICL v1/v2.
-Experiments use synthetic scenarios or repeated sampling from three medical datasets.
+Experiments use synthetic scenarios or repeated sampling from five medical datasets.
 
 ## 1. Prepare the environment
 
@@ -23,26 +23,6 @@ uv sync --locked --group notebook
 
 This creates the Python 3.13 environment in `.venv` using `uv.lock`.
 Use this environment for both terminal commands and the notebook.
-
-Credentials belong in the file `.secrets/token.py`:
-
-```python
-HF_TOKEN = "your_huggingface_token"
-TABPFN_TOKEN = "your_tabpfn_token"
-```
-
-For real-data resampling, we used 3 datasets:
-
-| Data File | Task (positive class) |  DOI |
-|----------------------------------------|----------------------------------------|--------|
-| `data1_echo_notes.pkl`                 | Abnormal LV systolic report (`-2, -1, 1, 2, 3` vs `0`) | https://doi.org/10.13026/xhrz-ht59 |
-| `data2_blood_glucose_management.pkl`   | Next glucose in 70-180 mg/dL after an insulin event | https://doi.org/10.13026/517s-2q57 |
-| `data3_blood_gas_oximetry.pkl`         | SaO2 < 88% |  https://doi.org/10.13026/phvt-3277 |
-
-The raw records are controlled-access electronic health records and are not
-redistributed here. Access is governed by the PhysioNet data-use agreements for
-each DOI. The `io/real_data/*.pkl` files used by the loaders must be obtained
-separately and are not part of this repository.
 
 ### Troubleshooting
 
@@ -77,6 +57,78 @@ uv sync --locked --group notebook
 ```
 
 
+### Vendor setup
+
+To set up multiple TabPFN versions in `vendor/`, recreate them with:
+
+```bash
+uv run --locked python scripts/setup_vendor.py
+```
+
+Add `--force` to replace existing copies; otherwise existing copies are skipped.
+The script ends by checking the four packages and printing their tags, so no
+separate check command is needed:
+
+```
+tabpfn_v25: v6.0.0 (tabpfn_v25) TabPFNClassifier
+tabpfn_v26: v7.1.1 (tabpfn_v26) TabPFNClassifier
+tabpfn_v3: v8.5.0 (tabpfn_v3) TabPFNClassifier
+tabpfn_v35: v9.0.0 (tabpfn_v35) TabPFNClassifier
+```
+
+To verify an existing checkout without changing anything, run the same script
+with `--check`.
+
+The four TabPFN source packages local names (`tabpfn_v25`, `tabpfn_v26`, `tabpfn_v3`, and `tabpfn_v35`)
+allow the versions to be imported together for side-by-side comparison.
+
+
+## Foundation models included
+
+Default ensemble settings and pretrained checkpoint filenames (check out notebooks/run_analysis.ipynb):
+
+| Model | Ensemble setting | Checkpoint filename |
+|--------------------|--------------------|----------------------------------------------------|
+| TabPFN 2.5         |    `default = 8`   | `tabpfn-v2.5-classifier-v2.5_default.ckpt`         |
+| TabPFN 2.6         |    `default = 8`   | `tabpfn-v2.6-classifier-v2.6_default.ckpt`         |
+| TabPFN 3           | `default = "auto"` | `tabpfn-v3-classifier-v3_default.ckpt`             |
+| TabPFN 3.5         | `default = "auto"` | `tabpfn-v3.5-20260909.safetensors`                 |
+| EXAONE Tabular 1.0 |    `default = 8`   | `exaone-tabular-classifier-v1_default.safetensors` |
+| TabICL v1          |    `default = 8`   | `tabicl-classifier-v1-20250208.ckpt`               |
+| TabICL v2          |    `default = 8`   | `tabicl-classifier-v2-20260212.ckpt`               |
+
+Checkpoints for both TabICL runners select the original v1 and v2 models using
+the [TabICL API](https://tabicl.readthedocs.io/en/latest/api.html).
+
+
+### Credentials belong in the file `.secrets/token.py`:
+
+```python
+HF_TOKEN = "your_huggingface_token"
+TABPFN_TOKEN = "your_tabpfn_token"
+```
+
+For real-data resampling, we used 5 datasets:
+
+| Data File | Task (positive class) |  DOI |
+|----------------------------------------|----------------------------------------|--------|
+| `data1_echo_notes.pkl`                 | Abnormal LV systolic report (`-2, -1, 1, 2, 3` vs `0`) | https://doi.org/10.13026/xhrz-ht59 |
+| `data2_blood_glucose_management.pkl`   | Next glucose in 70-180 mg/dL after an insulin event | https://doi.org/10.13026/517s-2q57 |
+| `data3_blood_gas_oximetry.pkl`         | SaO2 < 88% |  https://doi.org/10.13026/phvt-3277 |
+| `data5_mimic_iv_ed.pkl`                | Hospital admission after an ED stay | https://doi.org/10.13026/5ntk-km72 |
+| `data8_inspire.pkl`                    | ICU admission within 24 h of surgery | https://doi.org/10.13026/1eay-yc85 |
+
+The per-column prediction decisions are documented in
+`docs/data/`. Each CSV lists the source columns, the target and
+group keys, every retained feature, and every excluded column with the reason.
+
+The raw records are controlled-access electronic health records and are not
+redistributed here. Access is governed by the PhysioNet data-use agreements for
+each DOI. The `io/real_data/*.pkl` files used by the loaders must be obtained
+separately and are not part of this repository.
+
+
+
 ## 2. Run the full analyses from the terminal
 
 The pilot includes EXAONE; the full analyses run all other model runners.
@@ -102,7 +154,7 @@ Sensitivity analysis: the nine sensitivity settings, including setting 7+:
 uv run --locked python scripts/run_analysis.py sensitivity --repetitions 100 --output io/sim_results/sensitivity
 ```
 
-Real-data resampling: all three datasets:
+Real-data resampling: all five datasets:
 
 ```bash
 uv run --locked python scripts/run_analysis.py resampling --repetitions 500 --output io/real_data_results/main
@@ -122,9 +174,9 @@ After it succeeds, retry.
 
 
 Main setting IDs are `1` through `8`; sensitivity also accepts `7+`. Dataset
-names are `echo`, `glucose`, and `blood_gas`. 
+names are `echo`, `glucose`, `blood_gas`, `mimic_iv_ed`, and `inspire`.
 
-## 3. Tables and plots from saved results
+## 3. Saved the final results as tables and plots
 
 Reporting uses the saved CSV files, without fitting models or reading raw data:
 
@@ -146,31 +198,6 @@ When `--baseline` is given, `sample_size_changes.csv` reports the sensitivity-mi
 change in the mean for AUC, Brier and ClassError only; no change-in-MCSE table is
 produced. Both `gain_AUC.png` and `gain_Brier.png` are saved in `plots/`.
 
-
-
-## Foundation models
-
-Default ensemble settings and pretrained checkpoint filenames (check out notebooks/run_analysis.ipynb):
-
-| Model | Ensemble setting | Checkpoint filename |
-|--------------------|--------------------|----------------------------------------------------|
-| TabPFN 2.5         |    `default = 8`   | `tabpfn-v2.5-classifier-v2.5_default.ckpt`         |
-| TabPFN 2.6         |    `default = 8`   | `tabpfn-v2.6-classifier-v2.6_default.ckpt`         |
-| TabPFN 3           | `default = "auto"` | `tabpfn-v3-classifier-v3_default.ckpt`             |
-| TabPFN 3.5         | `default = "auto"` | `tabpfn-v3.5-20260909.safetensors`                 |
-| EXAONE Tabular 1.0 |    `default = 8`   | `exaone-tabular-classifier-v1_default.safetensors` |
-| TabICL v1          |    `default = 8`   | `tabicl-classifier-v1-20250208.ckpt`               |
-| TabICL v2          |    `default = 8`   | `tabicl-classifier-v2-20260212.ckpt`               |
-
-The four TabPFN source packages are included in `vendor/`. No additional vendor
-setup is needed for normal runs.
-Their local names (`tabpfn_v25`, `tabpfn_v26`, `tabpfn_v3`, and `tabpfn_v35`)
-allow the versions to be imported together for side-by-side comparison.
-
-
-Both TabICL runners leave the ensemble size unset and use the installed package's
-default (= 8). Checkpoints select the original v1 and v2 models using
-the [TabICL API](https://tabicl.readthedocs.io/en/latest/api.html).
 
 ## Files
 

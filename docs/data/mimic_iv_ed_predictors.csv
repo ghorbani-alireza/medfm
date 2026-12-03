@@ -1,0 +1,56 @@
+COLUMN,Description,decision,available,why
+edstays.subject_id,Subject id,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.
+hadm_id,Hadm id,target,after prediction,Presence of an inpatient admission ID defines the target; excluded from X.
+edstays.stay_id,Stay id,remove,before prediction,"ED stay identifier, not a clinical predictor."
+intime,Intime,remove,before prediction,"ED timestamps, not predictors."
+outtime,Outtime,remove,before prediction,"ED timestamps, not predictors."
+gender,Gender,keep,before prediction,Sex recorded at triage; dummy encoded by the loader.
+race,Race,keep,before prediction,Race recorded at triage; dummy encoded by the loader.
+arrival_transport,Arrival transport,keep,before prediction,Arrival transport recorded at triage; dummy encoded by the loader.
+disposition,Disposition,remove,after prediction,Post-ED disposition; directly leaks the admission target.
+triage.subject_id,Subject id,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.
+triage.stay_id,Stay id,remove,before prediction,"ED stay identifier, not a clinical predictor."
+triage.temperature,Temperature,keep,before prediction,First triage temperature.
+triage.heartrate,Heartrate,keep,before prediction,First triage heart rate.
+triage.resprate,Resprate,keep,before prediction,First triage respiratory rate.
+triage.o2sat,O2sat,keep,before prediction,First triage oxygen saturation.
+triage.sbp,Sbp,keep,before prediction,First triage systolic blood pressure.
+triage.dbp,Dbp,keep,before prediction,First triage diastolic blood pressure.
+triage.pain,Pain,keep,before prediction,First triage pain score; non-numeric free text coerced to NaN.
+acuity,Acuity,keep,before prediction,Triage acuity level.
+chiefcomplaint,Chiefcomplaint,remove,before prediction,Free-text complaint; not part of the structured triage predictor set.
+diagnosis.subject_id,Subject id,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.
+diagnosis.stay_id,Stay id,remove,before prediction,"ED stay identifier, not a clinical predictor."
+seq_num,Seq num,remove,after prediction,"Diagnosis or medication event from the ED stay, outside the triage-time predictor set."
+icd_code,Icd code,remove,after prediction,"Diagnosis or medication event from the ED stay, outside the triage-time predictor set."
+icd_version,Icd version,remove,after prediction,"Diagnosis or medication event from the ED stay, outside the triage-time predictor set."
+icd_title,Icd title,remove,after prediction,"Diagnosis or medication event from the ED stay, outside the triage-time predictor set."
+medrecon.subject_id,Subject id,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.
+medrecon.stay_id,Stay id,remove,before prediction,"ED stay identifier, not a clinical predictor."
+medrecon.charttime,Charttime,remove,after prediction,"Diagnosis or medication event from the ED stay, outside the triage-time predictor set."
+medrecon.name,Name,remove,after prediction,"Diagnosis or medication event from the ED stay, outside the triage-time predictor set."
+medrecon.gsn,Gsn,remove,after prediction,"Diagnosis or medication event from the ED stay, outside the triage-time predictor set."
+ndc,Ndc,remove,after prediction,"Diagnosis or medication event from the ED stay, outside the triage-time predictor set."
+etc_rn,Etc rn,remove,after prediction,"Diagnosis or medication event from the ED stay, outside the triage-time predictor set."
+etccode,Etccode,remove,after prediction,"Diagnosis or medication event from the ED stay, outside the triage-time predictor set."
+etcdescription,Etcdescription,remove,after prediction,"Diagnosis or medication event from the ED stay, outside the triage-time predictor set."
+pyxis.subject_id,Subject id,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.
+pyxis.stay_id,Stay id,remove,before prediction,"ED stay identifier, not a clinical predictor."
+pyxis.charttime,Charttime,remove,after prediction,"Diagnosis or medication event from the ED stay, outside the triage-time predictor set."
+med_rn,Med rn,remove,after prediction,"Diagnosis or medication event from the ED stay, outside the triage-time predictor set."
+pyxis.name,Name,remove,after prediction,"Diagnosis or medication event from the ED stay, outside the triage-time predictor set."
+gsn_rn,Gsn rn,remove,after prediction,"Diagnosis or medication event from the ED stay, outside the triage-time predictor set."
+pyxis.gsn,Gsn,remove,after prediction,"Diagnosis or medication event from the ED stay, outside the triage-time predictor set."
+vitalsign.subject_id,Subject id,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.
+vitalsign.stay_id,Stay id,remove,before prediction,"ED stay identifier, not a clinical predictor."
+vitalsign.charttime,Charttime,remove,after prediction,Repeated vitals after triage; only the first triage snapshot is used.
+vitalsign.temperature,Temperature,remove,after prediction,Repeated vitals after triage; only the first triage snapshot is used.
+vitalsign.heartrate,Heartrate,remove,after prediction,Repeated vitals after triage; only the first triage snapshot is used.
+vitalsign.resprate,Resprate,remove,after prediction,Repeated vitals after triage; only the first triage snapshot is used.
+vitalsign.o2sat,O2sat,remove,after prediction,Repeated vitals after triage; only the first triage snapshot is used.
+vitalsign.sbp,Sbp,remove,after prediction,Repeated vitals after triage; only the first triage snapshot is used.
+vitalsign.dbp,Dbp,remove,after prediction,Repeated vitals after triage; only the first triage snapshot is used.
+rhythm,Rhythm,remove,after prediction,Repeated vitals after triage; only the first triage snapshot is used.
+vitalsign.pain,Pain,remove,after prediction,Repeated vitals after triage; only the first triage snapshot is used.
+__target__,Target,target,after prediction,Binary label: 1 when the ED stay is linked to an inpatient admission.
+__group__,Group,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.

@@ -1,0 +1,144 @@
+COLUMN,Description,decision,available,why
+unique_subject_id,Unique subject id,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.
+unique_hospital_admission_id,Unique hospital admission id,remove,before prediction,"Identifier, not a clinical predictor."
+unique_icustay_id,Unique icustay id,remove,before prediction,"Identifier, not a clinical predictor."
+subject_id,Subject id,remove,before prediction,"Identifier, not a clinical predictor."
+hospital_admission_id,Hospital admission id,remove,before prediction,"Identifier, not a clinical predictor."
+icustay_id,Icustay id,remove,before prediction,"Identifier, not a clinical predictor."
+source_db,Source db,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+hospitalid,Hospitalid,remove,before prediction,"Identifier, not a clinical predictor."
+numbedscategory,Numbedscategory,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+teachingstatus,Teachingstatus,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+region,Region,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+admission_age,Admission age,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+sex_female,Sex female,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+weight_admission,Weight admission,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+height_admission,Height admission,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+BMI_admission,BMI admission,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+datetime_hospital_admit,Datetime hospital admit,remove,before prediction,Timestamp used for ordering/time gaps; not a predictor.
+datetime_hospital_discharge,Datetime hospital discharge,remove,before prediction,Timestamp used for ordering/time gaps; not a predictor.
+datetime_icu_admit,Datetime icu admit,remove,before prediction,Timestamp used for ordering/time gaps; not a predictor.
+datetime_icu_discharge,Datetime icu discharge,remove,before prediction,Timestamp used for ordering/time gaps; not a predictor.
+los_hospital,Los hospital,remove,after prediction,Outcome/timing field known only after the admission or ICU stay.
+los_ICU,Los ICU,remove,after prediction,Outcome/timing field known only after the admission or ICU stay.
+comorbidity_score_name,Comorbidity score name,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+comorbidity_score_value,Comorbidity score value,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+in_hospital_mortality,In hospital mortality,remove,after prediction,Outcome/timing field known only after the admission or ICU stay.
+race_ethnicity,Race ethnicity,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+SaO2_timestamp,SaO2 timestamp,remove,before prediction,Timestamp used for ordering/time gaps; not a predictor.
+pH,PH,remove,after prediction,ABG result measured with the target; not available before prediction.
+pCO2,PCO2,remove,after prediction,ABG result measured with the target; not available before prediction.
+pO2,PO2,remove,after prediction,ABG result measured with the target; not available before prediction.
+SaO2,SaO2,target,after prediction,Arterial saturation from the index ABG; defines y (SaO2 < 88).
+SpO2,SpO2,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+Carboxyhemoglobin,Carboxyhemoglobin,remove,after prediction,ABG result measured with the target; not available before prediction.
+Methemoglobin,Methemoglobin,remove,after prediction,ABG result measured with the target; not available before prediction.
+SpO2_timestamp,SpO2 timestamp,remove,before prediction,Timestamp used for ordering/time gaps; not a predictor.
+delta_SpO2,Delta SpO2,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_vitals_heart_rate,Delta vitals heart rate,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+vitals_heart_rate,Vitals heart rate,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_vitals_resp_rate,Delta vitals resp rate,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+vitals_resp_rate,Vitals resp rate,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_vitals_mbp_ni,Delta vitals mbp ni,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+vitals_mbp_ni,Vitals mbp ni,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_vitals_sbp_ni,Delta vitals sbp ni,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+vitals_sbp_ni,Vitals sbp ni,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_vitals_dbp_ni,Delta vitals dbp ni,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+vitals_dbp_ni,Vitals dbp ni,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_vitals_mbp_i,Delta vitals mbp i,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+vitals_mbp_i,Vitals mbp i,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_vitals_sbp_i,Delta vitals sbp i,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+vitals_sbp_i,Vitals sbp i,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_vitals_dbp_i,Delta vitals dbp i,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+vitals_dbp_i,Vitals dbp i,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_vitals_tempc,Delta vitals tempc,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+vitals_tempc,Vitals tempc,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_cbc_hemoglobin,Delta cbc hemoglobin,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+cbc_hemoglobin,Cbc hemoglobin,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_cbc_hematocrit,Delta cbc hematocrit,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+cbc_hematocrit,Cbc hematocrit,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_cbc_mch,Delta cbc mch,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+cbc_mch,Cbc mch,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_cbc_mchc,Delta cbc mchc,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+cbc_mchc,Cbc mchc,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_cbc_mcv,Delta cbc mcv,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+cbc_mcv,Cbc mcv,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_cbc_platelet,Delta cbc platelet,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+cbc_platelet,Cbc platelet,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_cbc_rbc,Delta cbc rbc,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+cbc_rbc,Cbc rbc,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_cbc_rdw,Delta cbc rdw,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+cbc_rdw,Cbc rdw,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_cbc_wbc,Delta cbc wbc,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+cbc_wbc,Cbc wbc,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_coag_fibrinogen,Delta coag fibrinogen,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+coag_fibrinogen,Coag fibrinogen,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_coag_inr,Delta coag inr,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+coag_inr,Coag inr,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_coag_pt,Delta coag pt,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+coag_pt,Coag pt,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_coag_ptt,Delta coag ptt,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+coag_ptt,Coag ptt,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_bmp_sodium,Delta bmp sodium,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+bmp_sodium,Bmp sodium,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_bmp_potassium,Delta bmp potassium,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+bmp_potassium,Bmp potassium,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_bmp_chloride,Delta bmp chloride,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+bmp_chloride,Bmp chloride,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_bmp_bicarbonate,Delta bmp bicarbonate,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+bmp_bicarbonate,Bmp bicarbonate,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_bmp_bun,Delta bmp bun,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+bmp_bun,Bmp bun,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_bmp_creatinine,Delta bmp creatinine,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+bmp_creatinine,Bmp creatinine,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_bmp_glucose,Delta bmp glucose,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+bmp_glucose,Bmp glucose,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_bmp_aniongap,Delta bmp aniongap,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+bmp_aniongap,Bmp aniongap,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_bmp_calcium,Delta bmp calcium,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+bmp_calcium,Bmp calcium,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_bmp_lactate,Delta bmp lactate,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+bmp_lactate,Bmp lactate,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_hfp_alt,Delta hfp alt,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+hfp_alt,Hfp alt,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_hfp_alp,Delta hfp alp,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+hfp_alp,Hfp alp,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_hfp_ast,Delta hfp ast,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+hfp_ast,Hfp ast,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_hfp_bilirubin_total,Delta hfp bilirubin total,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+hfp_bilirubin_total,Hfp bilirubin total,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_hfp_bilirubin_direct,Delta hfp bilirubin direct,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+hfp_bilirubin_direct,Hfp bilirubin direct,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_hfp_albumin,Delta hfp albumin,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+hfp_albumin,Hfp albumin,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_others_ck_cpk,Delta others ck cpk,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+others_ck_cpk,Others ck cpk,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_others_ck_mb,Delta others ck mb,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+others_ck_mb,Others ck mb,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_others_ld_ldh,Delta others ld ldh,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+others_ld_ldh,Others ld ldh,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_sofa_past_overall_24hr,Delta sofa past overall 24hr,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+sofa_past_overall_24hr,Sofa past overall 24hr,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_sofa_past_coagulation_24hr,Delta sofa past coagulation 24hr,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+sofa_past_coagulation_24hr,Sofa past coagulation 24hr,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_sofa_past_liver_24hr,Delta sofa past liver 24hr,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+sofa_past_liver_24hr,Sofa past liver 24hr,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_sofa_past_cardiovascular_24hr,Delta sofa past cardiovascular 24hr,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+sofa_past_cardiovascular_24hr,Sofa past cardiovascular 24hr,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_sofa_past_cns_24hr,Delta sofa past cns 24hr,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+sofa_past_cns_24hr,Sofa past cns 24hr,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_sofa_past_renal_24hr,Delta sofa past renal 24hr,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+sofa_past_renal_24hr,Sofa past renal 24hr,keep,before prediction,Clinical variable or short time gap available before the index ABG.
+delta_sofa_future_overall_24hr,Delta sofa future overall 24hr,remove,after prediction,Future SOFA component; known only after the prediction time.
+sofa_future_overall_24hr,Sofa future overall 24hr,remove,after prediction,Future SOFA component; known only after the prediction time.
+delta_sofa_future_coagulation_24hr,Delta sofa future coagulation 24hr,remove,after prediction,Future SOFA component; known only after the prediction time.
+sofa_future_coagulation_24hr,Sofa future coagulation 24hr,remove,after prediction,Future SOFA component; known only after the prediction time.
+delta_sofa_future_liver_24hr,Delta sofa future liver 24hr,remove,after prediction,Future SOFA component; known only after the prediction time.
+sofa_future_liver_24hr,Sofa future liver 24hr,remove,after prediction,Future SOFA component; known only after the prediction time.
+delta_sofa_future_cardiovascular_24hr,Delta sofa future cardiovascular 24hr,remove,after prediction,Future SOFA component; known only after the prediction time.
+sofa_future_cardiovascular_24hr,Sofa future cardiovascular 24hr,remove,after prediction,Future SOFA component; known only after the prediction time.
+delta_sofa_future_cns_24hr,Delta sofa future cns 24hr,remove,after prediction,Future SOFA component; known only after the prediction time.
+sofa_future_cns_24hr,Sofa future cns 24hr,remove,after prediction,Future SOFA component; known only after the prediction time.
+delta_sofa_future_renal_24hr,Delta sofa future renal 24hr,remove,after prediction,Future SOFA component; known only after the prediction time.
+sofa_future_renal_24hr,Sofa future renal 24hr,remove,after prediction,Future SOFA component; known only after the prediction time.
+y,Y,target,after prediction,"Binary label: 1 when SaO2 < 88%, otherwise 0."

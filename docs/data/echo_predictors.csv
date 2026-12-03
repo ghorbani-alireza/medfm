@@ -1,0 +1,40 @@
+COLUMN,Description,decision,available,why
+subject_id,Subject id,group,before prediction,Patient ID used only to keep a patient on one side of a split; never a feature.
+hadm_id,Hadm id,remove,before prediction,"Identifier, not a clinical predictor."
+row_id,Row id,remove,before prediction,"Identifier, not a clinical predictor."
+category,Category,remove,before prediction,Report metadata or free text; not a structured pre-echo clinical variable.
+text,Text,remove,before prediction,Report metadata or free text; not a structured pre-echo clinical variable.
+chartdate,Chartdate,remove,before prediction,Report metadata or free text; not a structured pre-echo clinical variable.
+LA_cavity,LA cavity,remove,after prediction,Echocardiogram finding; only known from the index test and excluded to keep the task pre-echo.
+RA_dilated,RA dilated,remove,after prediction,Echocardiogram finding; only known from the index test and excluded to keep the task pre-echo.
+LV_systolic,LV systolic,target,after prediction,"Defines y_LV_systolic_normal (-2,-1,1,2,3 = 1; 0 = 0); excluded from X."
+LV_cavity,LV cavity,remove,after prediction,Echocardiogram finding; only known from the index test and excluded to keep the task pre-echo.
+LV_wall,LV wall,remove,after prediction,Echocardiogram finding; only known from the index test and excluded to keep the task pre-echo.
+RV_cavity,RV cavity,remove,after prediction,Echocardiogram finding; only known from the index test and excluded to keep the task pre-echo.
+RV_systolic,RV systolic,remove,after prediction,Echocardiogram finding; only known from the index test and excluded to keep the task pre-echo.
+AV_stenosis,AV stenosis,remove,after prediction,Echocardiogram finding; only known from the index test and excluded to keep the task pre-echo.
+MV_stenosis,MV stenosis,remove,after prediction,Echocardiogram finding; only known from the index test and excluded to keep the task pre-echo.
+TV_regurgitation,TV regurgitation,remove,after prediction,Echocardiogram finding; only known from the index test and excluded to keep the task pre-echo.
+TV_stenosis,TV stenosis,remove,after prediction,Echocardiogram finding; only known from the index test and excluded to keep the task pre-echo.
+TV_pulm_htn,TV pulm htn,remove,after prediction,Echocardiogram finding; only known from the index test and excluded to keep the task pre-echo.
+AV_regurgitation,AV regurgitation,remove,after prediction,Echocardiogram finding; only known from the index test and excluded to keep the task pre-echo.
+MV_regurgitation,MV regurgitation,remove,after prediction,Echocardiogram finding; only known from the index test and excluded to keep the task pre-echo.
+RA_pressure,RA pressure,remove,after prediction,Echocardiogram finding; only known from the index test and excluded to keep the task pre-echo.
+LV_diastolic,LV diastolic,remove,after prediction,Echocardiogram finding; only known from the index test and excluded to keep the task pre-echo.
+RV_volume_overload,RV volume overload,remove,after prediction,Echocardiogram finding; only known from the index test and excluded to keep the task pre-echo.
+RV_wall,RV wall,remove,after prediction,Echocardiogram finding; only known from the index test and excluded to keep the task pre-echo.
+RV_pressure_overload,RV pressure overload,remove,after prediction,Echocardiogram finding; only known from the index test and excluded to keep the task pre-echo.
+height_in,Height in,keep,before prediction,Pre-echo height available before the echocardiogram.
+weight_lb,Weight lb,keep,before prediction,Pre-echo weight available before the echocardiogram.
+heart_rate_bpm,Heart rate bpm,keep,before prediction,Pre-echo vital sign available before the echocardiogram.
+status,Status,keep,before prediction,Pre-echo patient status (inpatient/outpatient); dummy encoded by the loader.
+sbp_mmhg,Sbp mmhg,keep,before prediction,Pre-echo systolic blood pressure available before the echocardiogram.
+dbp_mmhg,Dbp mmhg,keep,before prediction,Pre-echo diastolic blood pressure available before the echocardiogram.
+date_time,Date time,remove,before prediction,Report metadata or free text; not a structured pre-echo clinical variable.
+technical_quality,Technical quality,remove,before prediction,Report metadata or free text; not a structured pre-echo clinical variable.
+contrast,Contrast,remove,before prediction,Report metadata or free text; not a structured pre-echo clinical variable.
+test,Test,remove,before prediction,Report metadata or free text; not a structured pre-echo clinical variable.
+doppler,Doppler,remove,before prediction,Report metadata or free text; not a structured pre-echo clinical variable.
+BSA_m2,BSA m2,keep,before prediction,Pre-echo body surface area derived from height/weight.
+y_LV_systolic_normal,Y LV systolic normal,target,after prediction,Binary label; abnormal codes are 1 and normal is 0.
+status_Outpatient,Status Outpatient,keep,before prediction,One-hot encoded status; replaces the raw categorical status column in X.

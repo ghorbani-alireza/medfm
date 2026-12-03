@@ -1,0 +1,51 @@
+COLUMN,Description,decision,available,why
+op_id,Op id,remove,before prediction,"Identifier, not a clinical predictor."
+operations.subject_id,Subject id,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.
+hadm_id,Hadm id,remove,before prediction,"Identifier, not a clinical predictor."
+case_id,Case id,remove,before prediction,"Identifier, not a clinical predictor."
+opdate,Opdate,remove,after prediction,Timestamp/outcome field; only operation duration is retained.
+age,Age,keep,before prediction,Age at surgery; demographic variable.
+sex,Sex,keep,before prediction,Sex; dummy encoded by the loader.
+weight,Weight,keep,before prediction,Preoperative weight.
+height,Height,keep,before prediction,Preoperative height.
+race,Race,remove,before prediction,Constant in this extract; the loader drops it.
+asa,Asa,keep,before prediction,ASA physical status; preoperative risk score.
+emop,Emop,keep,before prediction,Emergency operation flag; known before surgery.
+department,Department,keep,before prediction,Surgical department; dummy encoded by the loader.
+antype,Antype,keep,before prediction,Anesthesia type; dummy encoded by the loader.
+icd10_pcs,Icd10 pcs,remove,before prediction,Not retained in the predefined predictor set.
+orin_time,Orin time,remove,after prediction,Timestamp/outcome field; only operation duration is retained.
+orout_time,Orout time,remove,after prediction,Timestamp/outcome field; only operation duration is retained.
+opstart_time,Opstart time,remove,after prediction,Timestamp/outcome field; only operation duration is retained.
+opend_time,Opend time,remove,after prediction,Timestamp/outcome field; only operation duration is retained.
+admission_time,Admission time,remove,after prediction,Timestamp/outcome field; only operation duration is retained.
+discharge_time,Discharge time,remove,after prediction,Timestamp/outcome field; only operation duration is retained.
+anstart_time,Anstart time,remove,after prediction,Timestamp/outcome field; only operation duration is retained.
+anend_time,Anend time,remove,after prediction,Timestamp/outcome field; only operation duration is retained.
+cpbon_time,Cpbon time,remove,after prediction,Timestamp/outcome field; only operation duration is retained.
+cpboff_time,Cpboff time,remove,after prediction,Timestamp/outcome field; only operation duration is retained.
+icuin_time,Icuin time,target,after prediction,Presence of an ICU admission timestamp defines the target; excluded from X.
+icuout_time,Icuout time,remove,after prediction,Timestamp/outcome field; only operation duration is retained.
+inhosp_death_time,Inhosp death time,remove,after prediction,Timestamp/outcome field; only operation duration is retained.
+allcause_death_time,Allcause death time,remove,after prediction,Timestamp/outcome field; only operation duration is retained.
+labs.subject_id,Subject id,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.
+chart_time,Chart time,remove,after prediction,Timestamp/outcome field; only operation duration is retained.
+item_name,Item name,remove,after prediction,Postoperative lab value; can leak the ICU-admission target.
+value,Value,remove,after prediction,Postoperative lab value; can leak the ICU-admission target.
+Abbreviations,Abbreviations,remove,before prediction,"Lookup/definition table, not a patient-level predictor."
+Full name,Full name,remove,before prediction,"Lookup/definition table, not a patient-level predictor."
+parameters.Table,Table,remove,before prediction,"Lookup/definition table, not a patient-level predictor."
+Label,Label,remove,before prediction,"Lookup/definition table, not a patient-level predictor."
+Unit,Unit,remove,before prediction,"Lookup/definition table, not a patient-level predictor."
+parameters.Description,Description,remove,before prediction,"Lookup/definition table, not a patient-level predictor."
+schema.Table,Table,remove,before prediction,"Lookup/definition table, not a patient-level predictor."
+Variable,Variable,remove,before prediction,"Lookup/definition table, not a patient-level predictor."
+Type,Type,remove,before prediction,"Lookup/definition table, not a patient-level predictor."
+schema.Description,Description,remove,before prediction,"Lookup/definition table, not a patient-level predictor."
+ICD-10-CM,ICD-10-CM,remove,before prediction,"Lookup/definition table, not a patient-level predictor."
+Causes,Causes,remove,before prediction,"Lookup/definition table, not a patient-level predictor."
+bmi,Bmi,keep,before prediction,weight / (height/100)^2; preoperative derived measure.
+procedure_chapter,Procedure chapter,keep,before prediction,First character of the ICD-10-PCS code; coarse procedure category.
+op_duration_h,Op duration h,keep,after prediction,Operation duration in hours; available once the operation ends.
+__target__,Target,target,after prediction,Binary label: 1 when ICU admission occurs within 24 hours of surgery.
+__group__,Group,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.

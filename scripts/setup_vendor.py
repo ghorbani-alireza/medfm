@@ -1,6 +1,7 @@
 """Optional: recreate the TabPFN source copies already included in vendor/."""
 
 import argparse
+import importlib
 from pathlib import Path
 import re
 import shutil
@@ -15,6 +16,21 @@ VERSIONS = [
     ("v8.5.0", "tabpfn_v3"),
     ("v9.0.0", "tabpfn_v35"),
 ]
+
+
+def check_vendor():
+    """Print each vendored package, its pinned tag, and its classifier."""
+    for _, package in VERSIONS:
+        module = importlib.import_module(package)
+        folder = Path(module.__file__).parent
+
+        # SOURCE.txt is written by setup_vendor and records the upstream tag.
+        tag = next(
+            line for line in (folder / "SOURCE.txt").read_text().splitlines()
+            if line.startswith("Tag")
+        ).split(": ", 1)[1]
+
+        print(f"{package}: {tag} ({folder.name}) {module.TabPFNClassifier.__name__}")
 
 
 def setup_vendor(main_path=None, force=False):
@@ -81,5 +97,10 @@ def setup_vendor(main_path=None, force=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--force", action="store_true", help="Replace existing vendor source copies")
+    parser.add_argument("--check", action="store_true", help="Verify the existing vendor source copies and exit")
     args = parser.parse_args()
-    setup_vendor(force=args.force)
+    if args.check:
+        check_vendor()
+    else:
+        setup_vendor(force=args.force)
+        check_vendor()
