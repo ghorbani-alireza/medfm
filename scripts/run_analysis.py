@@ -51,7 +51,8 @@ def main(argv=None):
     parser.add_argument('--datasets', nargs='+',
                         choices=[
                             'echo', 'glucose', 'blood_gas',
-                            'mimic_iv_ed', 'inspire',
+                            'sepsis', 'mimic_iv_ed',
+                            'nwicu', 'eicu', 'inspire',
                         ],
                         help='Resampling datasets (default: all)')
     args = parser.parse_args(argv)
@@ -83,7 +84,10 @@ def main(argv=None):
         load_blood_gas_data,
         load_echo_data,
         load_glucose_data,
+        load_sepsis_data,
         load_mimic_iv_ed_data,
+        load_nwicu_data,
+        load_eicu_data,
         load_inspire_data,
         save_outputs,
         simulation,
@@ -107,7 +111,10 @@ def main(argv=None):
             'echo': ('case_study_1_echo_notes', load_echo_data),
             'glucose': ('case_study_2_blood_glucose_management_1', load_glucose_data),
             'blood_gas': ('case_study_3_blood_gas_oximetry', load_blood_gas_data),
+            'sepsis': ('case_study_4_sepsis', load_sepsis_data),
             'mimic_iv_ed': ('case_study_5_mimic_iv_ed', load_mimic_iv_ed_data),
+            'nwicu': ('case_study_6_nwicu', load_nwicu_data),
+            'eicu': ('case_study_7_eicu', load_eicu_data),
             'inspire': ('case_study_8_inspire', load_inspire_data),
         }
         selected = dict.fromkeys(args.datasets if args.datasets is not None else available_datasets)
@@ -237,12 +244,19 @@ def main(argv=None):
             prevalence = float(np.mean(np.asarray(y)))
             sample_sizes = prevalence_sample_sizes(y)
             name = f'realdata_{dataset}'
-            # Blood gas has 119 features and the foundation models dominated its
-            # runtime. Keep only the two strongest representatives for this
-            # dataset; the other case studies still run every foundation model.
+            # These datasets have many features or hundreds of thousands of rows
+            # and the foundation models dominate their runtime. Keep only the two
+            # strongest representatives; the other case studies still run every
+            # foundation model.
+            capped_datasets = {
+                'case_study_3_blood_gas_oximetry',
+                'case_study_4_sepsis',
+                'case_study_6_nwicu',
+                'case_study_7_eicu',
+            }
             foundation_models = (
                 ['TabPFN_v35', 'TabICL-V2']
-                if dataset_key == 'case_study_3_blood_gas_oximetry' else None
+                if dataset_key in capped_datasets else None
             )
             errors = evaluate_on_real_data(
                 X, y, sample_sizes, groups=groups, iter=args.repetitions, g_seed=seed,

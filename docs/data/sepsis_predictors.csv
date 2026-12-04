@@ -1,0 +1,44 @@
+COLUMN,Description,decision,available,why
+Age,Age at ICU admission,keep,before prediction,Demographic variable; retained as age.
+Gender,Sex (0 or 1),keep,before prediction,Demographic variable; retained as gender.
+HospAdmTime,Hours from hospital admission to ICU admission,keep,before prediction,Admission timing; retained as hosp_adm_time.
+Unit1,ICU unit indicator 1,remove,before prediction,Unit flag not retained in the predefined predictor set.
+Unit2,ICU unit indicator 2,remove,before prediction,Unit flag not retained in the predefined predictor set.
+ICULOS,Hour index since ICU admission,remove,before prediction,Used only to select the first 24 hours; not a predictor.
+HR,Heart rate,keep,before prediction,Mean over the first 24 ICU hours; retained as hr_mean.
+O2Sat,Peripheral oxygen saturation,keep,before prediction,Mean over the first 24 ICU hours; retained as o2sat_mean.
+Temp,Temperature,keep,before prediction,Mean over the first 24 ICU hours; retained as temp_mean.
+SBP,Systolic blood pressure,keep,before prediction,Mean over the first 24 ICU hours; retained as sbp_mean.
+MAP,Mean arterial pressure,keep,before prediction,Mean over the first 24 ICU hours; retained as map_mean.
+DBP,Diastolic blood pressure,keep,before prediction,Mean over the first 24 ICU hours; retained as dbp_mean.
+Resp,Respiratory rate,keep,before prediction,Mean over the first 24 ICU hours; retained as resp_mean.
+EtCO2,End-tidal CO2,keep,before prediction,Mean over the first 24 ICU hours; retained as etco2_mean.
+BaseExcess,Base excess,keep,before prediction,Mean over the first 24 ICU hours; retained as baseexcess_mean.
+HCO3,Bicarbonate,keep,before prediction,Mean over the first 24 ICU hours; retained as hco3_mean.
+FiO2,Fraction of inspired oxygen,keep,before prediction,Mean over the first 24 ICU hours; retained as fio2_mean.
+pH,Blood pH,keep,before prediction,Mean over the first 24 ICU hours; retained as ph_mean.
+PaCO2,Partial pressure of CO2,keep,before prediction,Mean over the first 24 ICU hours; retained as paco2_mean.
+SaO2,Arterial oxygen saturation,keep,before prediction,Mean over the first 24 ICU hours; retained as sao2_mean.
+AST,Aspartate aminotransferase,keep,before prediction,Mean over the first 24 ICU hours; retained as ast_mean.
+BUN,Blood urea nitrogen,keep,before prediction,Mean over the first 24 ICU hours; retained as bun_mean.
+Alkalinephos,Alkaline phosphatase,keep,before prediction,Mean over the first 24 ICU hours; retained as alkalinephos_mean.
+Calcium,Calcium,keep,before prediction,Mean over the first 24 ICU hours; retained as calcium_mean.
+Chloride,Chloride,keep,before prediction,Mean over the first 24 ICU hours; retained as chloride_mean.
+Creatinine,Creatinine,keep,before prediction,Mean over the first 24 ICU hours; retained as creatinine_mean.
+Bilirubin_direct,Direct bilirubin,keep,before prediction,Mean over the first 24 ICU hours; retained as bilirubin_direct_mean.
+Glucose,Glucose,keep,before prediction,Mean over the first 24 ICU hours; retained as glucose_mean.
+Lactate,Lactate,keep,before prediction,Mean over the first 24 ICU hours; retained as lactate_mean.
+Magnesium,Magnesium,keep,before prediction,Mean over the first 24 ICU hours; retained as magnesium_mean.
+Phosphate,Phosphate,keep,before prediction,Mean over the first 24 ICU hours; retained as phosphate_mean.
+Potassium,Potassium,keep,before prediction,Mean over the first 24 ICU hours; retained as potassium_mean.
+Bilirubin_total,Total bilirubin,keep,before prediction,Mean over the first 24 ICU hours; retained as bilirubin_total_mean.
+TroponinI,Troponin I,keep,before prediction,Mean over the first 24 ICU hours; retained as troponini_mean.
+Hct,Hematocrit,keep,before prediction,Mean over the first 24 ICU hours; retained as hct_mean.
+Hgb,Hemoglobin,keep,before prediction,Mean over the first 24 ICU hours; retained as hgb_mean.
+PTT,Partial thromboplastin time,keep,before prediction,Mean over the first 24 ICU hours; retained as ptt_mean.
+WBC,White blood cell count,keep,before prediction,Mean over the first 24 ICU hours; retained as wbc_mean.
+Fibrinogen,Fibrinogen,keep,before prediction,Mean over the first 24 ICU hours; retained as fibrinogen_mean.
+Platelets,Platelets,keep,before prediction,Mean over the first 24 ICU hours; retained as platelets_mean.
+SepsisLabel,Sepsis label,target,after prediction,1 from six hours before sepsis onset; __target__ is 1 when it ever becomes 1.
+__target__,Target,target,after prediction,Binary label: 1 when SepsisLabel ever becomes 1 during the stay.
+__group__,Group,group,before prediction,Set-prefixed file stem; used for patient-disjoint resampling; never a feature.

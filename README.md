@@ -4,7 +4,7 @@
 
 Simulations comparing logistic regression, Random Forest, XGBoost,
 CatBoost, QDA, QUADRO, TabPFN (2.5, 2.6, 3, and 3.5), EXAONE Tabular, and TabICL v1/v2.
-Experiments use synthetic scenarios or repeated sampling from five medical datasets.
+Experiments use synthetic scenarios or repeated sampling from eight medical datasets.
 
 ## 1. Prepare the environment
 
@@ -108,14 +108,17 @@ HF_TOKEN = "your_huggingface_token"
 TABPFN_TOKEN = "your_tabpfn_token"
 ```
 
-For real-data resampling, we used 5 datasets:
+For real-data resampling, we used 8 datasets:
 
 | Data File | Task (positive class) |  DOI |
 |----------------------------------------|----------------------------------------|--------|
 | `data1_echo_notes.pkl`                 | Abnormal LV systolic report (`-2, -1, 1, 2, 3` vs `0`) | https://doi.org/10.13026/xhrz-ht59 |
 | `data2_blood_glucose_management.pkl`   | Next glucose in 70-180 mg/dL after an insulin event | https://doi.org/10.13026/517s-2q57 |
 | `data3_blood_gas_oximetry.pkl`         | SaO2 < 88% |  https://doi.org/10.13026/phvt-3277 |
+| `data4_sepsis.pkl`                     | Sepsis during ICU stay (Sepsis 2019) | https://doi.org/10.13026/v64v-d857 |
 | `data5_mimic_iv_ed.pkl`                | Hospital admission after an ED stay | https://doi.org/10.13026/5ntk-km72 |
+| `data6_nwicu.pkl`                      | In-hospital mortality (NWICU) | https://doi.org/10.13026/s84w-1829 |
+| `data7_eicu.pkl`                       | In-hospital mortality (eICU-CRD) | https://doi.org/10.13026/C2WM1R |
 | `data8_inspire.pkl`                    | ICU admission within 24 h of surgery | https://doi.org/10.13026/1eay-yc85 |
 
 The per-column prediction decisions are documented in
@@ -154,7 +157,7 @@ Sensitivity analysis: the nine sensitivity settings, including setting 7+:
 uv run --locked python scripts/run_analysis.py sensitivity --repetitions 100 --output io/sim_results/sensitivity
 ```
 
-Real-data resampling: all five datasets:
+Real-data resampling: all eight datasets:
 
 ```bash
 uv run --locked python scripts/run_analysis.py resampling --repetitions 500 --output io/real_data_results/main
@@ -174,7 +177,8 @@ After it succeeds, retry.
 
 
 Main setting IDs are `1` through `8`; sensitivity also accepts `7+`. Dataset
-names are `echo`, `glucose`, `blood_gas`, `mimic_iv_ed`, and `inspire`.
+names are `echo`, `glucose`, `blood_gas`, `sepsis`, `mimic_iv_ed`, `nwicu`,
+`eicu`, and `inspire`.
 
 ## 3. Saved the final results as tables and plots
 

@@ -313,6 +313,63 @@ def load_blood_gas_data(path):
 	return X_df3, y_df3, groups
 
 
+def load_sepsis_data(path):
+	"""Predict sepsis during the ICU stay from the first 24 hours.
+
+	Source: PhysioNet/Computing in Cardiology Challenge 2019 (Sepsis) v1.0.0
+	training sets A and B; one row per ICU stay.
+	"""
+	SEPSIS_FEATURES = (
+		"age", "gender", "hosp_adm_time", "hr_mean", "o2sat_mean", "temp_mean",
+		"sbp_mean", "map_mean", "dbp_mean", "resp_mean", "etco2_mean",
+		"baseexcess_mean", "hco3_mean", "fio2_mean", "ph_mean", "paco2_mean",
+		"sao2_mean", "ast_mean", "bun_mean", "alkalinephos_mean", "calcium_mean",
+		"chloride_mean", "creatinine_mean", "bilirubin_direct_mean",
+		"glucose_mean", "lactate_mean", "magnesium_mean", "phosphate_mean",
+		"potassium_mean", "bilirubin_total_mean", "troponini_mean", "hct_mean",
+		"hgb_mean", "ptt_mean", "wbc_mean", "fibrinogen_mean", "platelets_mean",
+	)
+
+	# Step 1: read the prepared pickle.
+	df = _read_pickle_auto(path + "data4_sepsis.pkl")
+
+	# Step 2: define the target and group key. __target__ is 1 when
+	# SepsisLabel ever becomes 1 during the stay; __group__ is the file stem
+	# prefixed with the training set, so repeat stays stay on one side of a split.
+	y = df["__target__"].astype(int).reset_index(drop=True)
+	groups = df["__group__"].reset_index(drop=True)
+
+	# Step 3: keep the demographics, admission timing, and the mean of each
+	# vital/lab over the first 24 ICU hours. Excluded columns:
+	#   * ICULOS (time index), Unit1/Unit2 (unit flags), SepsisLabel (target);
+	#   * raw hourly rows (aggregated to one row per stay in the builder).
+	df = df.loc[:, list(SEPSIS_FEATURES)].reset_index(drop=True)
+
+	# Step 4: shuffle patient order once, then order the rows by that
+	# permutation. The group key makes resampling sample patients, not rows.
+	rng = np.random.default_rng(42)
+	order = {
+		gid: i
+		for i, gid in enumerate(rng.permutation(groups.drop_duplicates().to_numpy()))
+	}
+	perm = np.argsort(groups.map(order).to_numpy(), kind="stable")
+	df = df.iloc[perm].reset_index(drop=True)
+	y = y.iloc[perm].reset_index(drop=True)
+	groups = groups.iloc[perm].reset_index(drop=True)
+
+	# Step 5: dummy encode categoricals, drop constants, and use float32.
+	# Sparse labs can leave infinities behind, so clear those before casting.
+	df = df.replace([np.inf, -np.inf], np.nan)
+	num = df.select_dtypes(include=["number", "bool"])
+	cat = df.select_dtypes(include=["object", "category", "string"])
+	cat = cat.drop(columns=[c for c in cat.columns if cat[c].nunique(dropna=True) > 50], errors="ignore")
+	X = num.copy()
+	if not cat.empty:
+		X = pd.concat([X, pd.get_dummies(cat, drop_first=True)], axis=1)
+	X = X.drop(columns=[c for c in X.columns if X[c].nunique(dropna=True) <= 1], errors="ignore")
+	return X.astype("float32"), y, groups
+
+
 def load_mimic_iv_ed_data(path):
 	"""Predict hospital admission from the MIMIC-IV-ED triage assessment.
 
@@ -342,6 +399,121 @@ def load_mimic_iv_ed_data(path):
 	# pain is coerced to numeric; free text such as "Unable to assess" becomes
 	# NaN instead of a high-cardinality categorical.
 	df = df.loc[:, list(ED_FEATURES)].reset_index(drop=True)
+
+	# Step 4: shuffle patient order once, then order the rows by that
+	# permutation. The group key makes resampling sample patients, not rows.
+	rng = np.random.default_rng(42)
+	order = {
+		gid: i
+		for i, gid in enumerate(rng.permutation(groups.drop_duplicates().to_numpy()))
+	}
+	perm = np.argsort(groups.map(order).to_numpy(), kind="stable")
+	df = df.iloc[perm].reset_index(drop=True)
+	y = y.iloc[perm].reset_index(drop=True)
+	groups = groups.iloc[perm].reset_index(drop=True)
+
+	# Step 5: dummy encode categoricals, drop constants, and use float32.
+	num = df.select_dtypes(include=["number", "bool"])
+	cat = df.select_dtypes(include=["object", "category", "string"])
+	cat = cat.drop(columns=[c for c in cat.columns if cat[c].nunique(dropna=True) > 50], errors="ignore")
+	X = pd.concat([num, pd.get_dummies(cat, drop_first=True)], axis=1)
+	X = X.drop(columns=[c for c in X.columns if X[c].nunique(dropna=True) <= 1], errors="ignore")
+	return X.astype("float32"), y, groups
+
+
+def load_nwicu_data(path):
+	"""Predict in-hospital mortality in the Northwestern ICU cohort.
+
+	Source: NWICU v0.1.0 hospital admissions, patients, ICU stays, and the
+	first 24 hours of mapped ICU labs.
+	"""
+	NWICU_FEATURES = (
+		"age", "gender", "admission_type", "admission_location", "insurance",
+		"marital_status", "race", "first_careunit", "had_ed", "lab_albumin",
+		"lab_bilirubin_total", "lab_bun", "lab_chloride", "lab_creatinine",
+		"lab_glucose", "lab_hematocrit", "lab_hemoglobin", "lab_lactate",
+		"lab_platelets", "lab_potassium", "lab_pt", "lab_ptt", "lab_sodium", "lab_wbc",
+	)
+
+	# Step 1: read the prepared pickle.
+	df = _read_pickle_auto(path + "data6_nwicu.pkl")
+
+	# Step 2: define the target and group key. Discharge location starting with
+	# EXPIRED becomes __target__; subject_id becomes __group__.
+	# hospital_expire_flag is near-constant and is not used.
+	y = df["__target__"].astype(int).reset_index(drop=True)
+	groups = df["__group__"].reset_index(drop=True)
+
+	# Step 3: keep only the admission context and first-24h lab means in
+	# NWICU_FEATURES. Excluded columns:
+	#   * subject_id (kept only as __group__), hadm_id, stay_id;
+	#   * admission/discharge/death/admission-year timestamps;
+	#   * provider IDs, dod, ICU length of stay, last care unit;
+	#   * raw lab metadata (only the selected first-24h valuenum means are kept);
+	#   * language (56 levels, dropped to avoid a sparse dummy encoding).
+	# Labs outside the first 24 hours or outside the selected item list are not
+	# used. age is derived from anchor age/year and clipped to 18-90.
+	df = df.loc[:, list(NWICU_FEATURES)].reset_index(drop=True)
+
+	# Step 4: shuffle patient order once, then order the rows by that
+	# permutation. The group key makes resampling sample patients, not rows.
+	rng = np.random.default_rng(42)
+	order = {
+		gid: i
+		for i, gid in enumerate(rng.permutation(groups.drop_duplicates().to_numpy()))
+	}
+	perm = np.argsort(groups.map(order).to_numpy(), kind="stable")
+	df = df.iloc[perm].reset_index(drop=True)
+	y = y.iloc[perm].reset_index(drop=True)
+	groups = groups.iloc[perm].reset_index(drop=True)
+
+	# Step 5: dummy encode categoricals, drop constants, and use float32.
+	num = df.select_dtypes(include=["number", "bool"])
+	cat = df.select_dtypes(include=["object", "category", "string"])
+	cat = cat.drop(columns=[c for c in cat.columns if cat[c].nunique(dropna=True) > 50], errors="ignore")
+	X = pd.concat([num, pd.get_dummies(cat, drop_first=True)], axis=1)
+	X = X.drop(columns=[c for c in X.columns if X[c].nunique(dropna=True) <= 1], errors="ignore")
+	return X.astype("float32"), y, groups
+
+
+def load_eicu_data(path):
+	"""Predict in-hospital mortality in the multi-center eICU cohort.
+
+	Source: eICU-CRD v2.0 ``patient``, ``apacheApsVar``, ``apachePredVar``,
+	and ``hospital`` tables; one row per ICU unit stay.
+	"""
+	EICU_FEATURES = (
+		"age", "gender", "ethnicity", "admissionheight", "admissionweight",
+		"hospitaladmitsource", "unittype", "unitadmitsource", "unitstaytype",
+		"unitvisitnumber", "intubated", "vent", "dialysis", "eyes", "motor", "verbal",
+		"meds", "urine", "wbc", "temperature", "respiratoryrate", "sodium", "heartrate",
+		"meanbp", "ph", "hematocrit", "creatinine", "albumin", "pao2", "pco2", "bun",
+		"glucose", "bilirubin", "fio2", "teachtype", "region", "bedcount", "admitsource",
+		"thrombolytics", "aids", "hepaticfailure", "lymphoma", "metastaticcancer",
+		"leukemia", "immunosuppression", "cirrhosis", "electivesurgery", "activetx",
+		"readmit", "diabetes",
+	)
+
+	# Step 1: read the prepared pickle.
+	df = _read_pickle_auto(path + "data7_eicu.pkl")
+
+	# Step 2: define the target and group key. hospitaldischargestatus ==
+	# "Expired" becomes __target__; uniquepid becomes __group__ so repeat ICU
+	# stays of one patient stay on one side of a split.
+	y = df["__target__"].astype(int).reset_index(drop=True)
+	groups = df["__group__"].reset_index(drop=True)
+
+	# Step 3: keep the demographics, admission context, first-day APACHE
+	# physiology, and comorbidity flags in EICU_FEATURES. The raw tables
+	# contain more columns, but the prepared pickle keeps only this list.
+	# Excluded columns:
+	#   * uniquepid (kept only as __group__), unit/patient/hospital IDs;
+	#   * admission/discharge timestamps and offsets;
+	#   * hospitalid/wardid site labels;
+	#   * APACHE result outputs (predicted*, actual*, diedinhospital);
+	#   * admissionDx diagnosis text, SAPS/ICU-day scores, day-1 aggregates;
+	#   * teachtype and region, which are constant in this extract.
+	df = df.loc[:, list(EICU_FEATURES)].reset_index(drop=True)
 
 	# Step 4: shuffle patient order once, then order the rows by that
 	# permutation. The group key makes resampling sample patients, not rows.
@@ -412,4 +584,8 @@ def load_inspire_data(path):
 	cat = cat.drop(columns=[c for c in cat.columns if cat[c].nunique(dropna=True) > 50], errors="ignore")
 	X = pd.concat([num, pd.get_dummies(cat, drop_first=True)], axis=1)
 	X = X.drop(columns=[c for c in X.columns if X[c].nunique(dropna=True) <= 1], errors="ignore")
+
+	# A zero height makes the derived bmi infinite. Treat non-finite values as
+	# missing so the median imputation in the resampling code can fill them.
+	X = X.replace([np.inf, -np.inf], np.nan)
 	return X.astype("float32"), y, groups

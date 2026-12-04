@@ -1,0 +1,142 @@
+COLUMN,Description,decision,available,why
+patient.patientunitstayid,Patientunitstayid,remove,before prediction,Identifier; not a clinical predictor.
+patienthealthsystemstayid,Patienthealthsystemstayid,remove,before prediction,Identifier; not a clinical predictor.
+patient.gender,Gender,keep,before prediction,Sex; dummy encoded by the loader.
+patient.age,Age,keep,before prediction,Age at ICU admission (>89 mapped to 90); routine demographic.
+ethnicity,Ethnicity,keep,before prediction,Ethnicity; dummy encoded by the loader.
+patient.hospitalid,Hospitalid,remove,before prediction,Identifier; not a clinical predictor.
+wardid,Wardid,remove,before prediction,Identifier; not a clinical predictor.
+apacheadmissiondx,Apacheadmissiondx,remove,after prediction,Admission diagnosis text; not used to avoid diagnosis leakage.
+admissionheight,Admissionheight,keep,before prediction,Height measured at admission.
+hospitaladmittime24,Hospitaladmittime24,remove,before prediction,Admission/discharge timestamp or offset; not a predictor.
+hospitaladmitoffset,Hospitaladmitoffset,remove,before prediction,Admission/discharge timestamp or offset; not a predictor.
+hospitaladmitsource,Hospitaladmitsource,keep,before prediction,Hospital admission source; available at admission.
+hospitaldischargeyear,Hospitaldischargeyear,remove,before prediction,Admission/discharge timestamp or offset; not a predictor.
+hospitaldischargetime24,Hospitaldischargetime24,remove,before prediction,Admission/discharge timestamp or offset; not a predictor.
+hospitaldischargeoffset,Hospitaldischargeoffset,remove,before prediction,Admission/discharge timestamp or offset; not a predictor.
+hospitaldischargelocation,Hospitaldischargelocation,remove,after prediction,Outcome field or model output; leaks the mortality target.
+hospitaldischargestatus,Hospitaldischargestatus,target,after prediction,Expired defines the in-hospital mortality label; excluded from X.
+unittype,Unittype,keep,before prediction,ICU unit type; available at admission.
+unitadmittime24,Unitadmittime24,remove,before prediction,Admission/discharge timestamp or offset; not a predictor.
+unitadmitsource,Unitadmitsource,keep,before prediction,ICU admission source; available at admission.
+unitvisitnumber,Unitvisitnumber,keep,before prediction,ICU visit number; available at admission.
+unitstaytype,Unitstaytype,keep,before prediction,ICU stay type; available at admission.
+admissionweight,Admissionweight,keep,before prediction,Weight measured at admission.
+dischargeweight,Dischargeweight,remove,after prediction,Outcome field or model output; leaks the mortality target.
+unitdischargetime24,Unitdischargetime24,remove,before prediction,Admission/discharge timestamp or offset; not a predictor.
+unitdischargeoffset,Unitdischargeoffset,remove,before prediction,Admission/discharge timestamp or offset; not a predictor.
+unitdischargelocation,Unitdischargelocation,remove,after prediction,Outcome field or model output; leaks the mortality target.
+unitdischargestatus,Unitdischargestatus,remove,after prediction,Outcome field or model output; leaks the mortality target.
+uniquepid,Uniquepid,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.
+apacheapsvarid,Apacheapsvarid,remove,before prediction,Identifier; not a clinical predictor.
+apacheApsVar.patientunitstayid,Patientunitstayid,remove,before prediction,Identifier; not a clinical predictor.
+intubated,Intubated,keep,before prediction,First-day APACHE intubation variable.
+vent,Vent,keep,before prediction,First-day APACHE ventilation variable.
+dialysis,Dialysis,keep,before prediction,First-day APACHE dialysis variable.
+apacheApsVar.eyes,Eyes,keep,before prediction,First-day APACHE eye response.
+apacheApsVar.motor,Motor,keep,before prediction,First-day APACHE motor response.
+apacheApsVar.verbal,Verbal,keep,before prediction,First-day APACHE verbal response.
+apacheApsVar.meds,Meds,keep,before prediction,First-day APACHE medication variable.
+urine,Urine,keep,before prediction,First-day APACHE urine output.
+wbc,Wbc,keep,before prediction,First-day APACHE white blood cell count.
+temperature,Temperature,keep,before prediction,First-day APACHE temperature.
+respiratoryrate,Respiratoryrate,keep,before prediction,First-day APACHE respiratory rate.
+sodium,Sodium,keep,before prediction,First-day APACHE sodium.
+heartrate,Heartrate,keep,before prediction,First-day APACHE heart rate.
+meanbp,Meanbp,keep,before prediction,First-day APACHE mean blood pressure.
+ph,Ph,keep,before prediction,First-day APACHE pH.
+hematocrit,Hematocrit,keep,before prediction,First-day APACHE hematocrit.
+apacheApsVar.creatinine,Creatinine,keep,before prediction,First-day APACHE creatinine.
+albumin,Albumin,keep,before prediction,First-day APACHE albumin.
+apacheApsVar.pao2,Pao2,keep,before prediction,First-day APACHE PaO2.
+pco2,Pco2,keep,before prediction,First-day APACHE PaCO2.
+bun,Bun,keep,before prediction,First-day APACHE BUN.
+glucose,Glucose,keep,before prediction,First-day APACHE glucose.
+bilirubin,Bilirubin,keep,before prediction,First-day APACHE bilirubin.
+apacheApsVar.fio2,Fio2,keep,before prediction,First-day APACHE FiO2.
+apachepredvarid,Apachepredvarid,remove,before prediction,Identifier; not a clinical predictor.
+apachePredVar.patientunitstayid,Patientunitstayid,remove,before prediction,Identifier; not a clinical predictor.
+sicuday,Sicuday,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+saps3day1,Saps3day1,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+saps3today,Saps3today,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+saps3yesterday,Saps3yesterday,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+apachePredVar.gender,Gender,keep,before prediction,Sex; dummy encoded by the loader.
+teachtype,Teachtype,remove,before prediction,Not retained in the predefined predictor set.
+apachePredVar.region,Region,remove,before prediction,Hospital context constant in this extract; the loader drops constant columns.
+bedcount,Bedcount,keep,before prediction,Hospital bed count; site context available at admission.
+admitsource,Admitsource,keep,before prediction,APACHE admission source; available at admission.
+graftcount,Graftcount,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+apachePredVar.meds,Meds,keep,before prediction,First-day APACHE medication variable.
+apachePredVar.verbal,Verbal,keep,before prediction,First-day APACHE verbal response.
+apachePredVar.motor,Motor,keep,before prediction,First-day APACHE motor response.
+apachePredVar.eyes,Eyes,keep,before prediction,First-day APACHE eye response.
+apachePredVar.age,Age,keep,before prediction,Age at ICU admission (>89 mapped to 90); routine demographic.
+admitdiagnosis,Admitdiagnosis,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+thrombolytics,Thrombolytics,keep,before prediction,Comorbidity/treatment flag from APACHE predictions.
+diedinhospital,Diedinhospital,remove,after prediction,Outcome field or model output; leaks the mortality target.
+aids,Aids,keep,before prediction,Elixhauser-style AIDS flag.
+hepaticfailure,Hepaticfailure,keep,before prediction,Comorbidity flag: hepatic failure.
+lymphoma,Lymphoma,keep,before prediction,Comorbidity flag: lymphoma.
+metastaticcancer,Metastaticcancer,keep,before prediction,Comorbidity flag: metastatic cancer.
+leukemia,Leukemia,keep,before prediction,Comorbidity flag: leukemia.
+immunosuppression,Immunosuppression,keep,before prediction,Comorbidity flag: immunosuppression.
+cirrhosis,Cirrhosis,keep,before prediction,Comorbidity flag: cirrhosis.
+electivesurgery,Electivesurgery,keep,before prediction,Elective surgery context flag.
+activetx,Activetx,keep,before prediction,Active treatment context flag.
+readmit,Readmit,keep,before prediction,Readmission context flag.
+ima,Ima,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+midur,Midur,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+ventday1,Ventday1,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+oobventday1,Oobventday1,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+oobintubday1,Oobintubday1,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+diabetes,Diabetes,keep,before prediction,Comorbidity flag: diabetes.
+managementsystem,Managementsystem,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+var03hspxlos,Var03hspxlos,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+apachePredVar.pao2,Pao2,keep,before prediction,First-day APACHE PaO2.
+apachePredVar.fio2,Fio2,keep,before prediction,First-day APACHE FiO2.
+ejectfx,Ejectfx,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+apachePredVar.creatinine,Creatinine,keep,before prediction,First-day APACHE creatinine.
+dischargelocation,Dischargelocation,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+visitnumber,Visitnumber,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+amilocation,Amilocation,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+day1meds,Day1meds,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+day1verbal,Day1verbal,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+day1motor,Day1motor,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+day1eyes,Day1eyes,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+day1pao2,Day1pao2,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+day1fio2,Day1fio2,remove,after prediction,"Severity score, day-1 aggregate, or diagnosis assigned during the stay; not baseline information."
+hospital.hospitalid,Hospitalid,remove,before prediction,Identifier; not a clinical predictor.
+numbedscategory,Numbedscategory,remove,before prediction,Hospital context constant in this extract; the loader drops constant columns.
+teachingstatus,Teachingstatus,remove,before prediction,Hospital context constant in this extract; the loader drops constant columns.
+hospital.region,Region,remove,before prediction,Hospital context constant in this extract; the loader drops constant columns.
+admissiondxid,Admissiondxid,remove,before prediction,Identifier; not a clinical predictor.
+admissionDx.patientunitstayid,Patientunitstayid,remove,before prediction,Identifier; not a clinical predictor.
+admitdxenteredoffset,Admitdxenteredoffset,remove,before prediction,Admission/discharge timestamp or offset; not a predictor.
+admitdxpath,Admitdxpath,remove,after prediction,Admission diagnosis text/path assigned during the stay; not used.
+admitdxname,Admitdxname,remove,after prediction,Admission diagnosis text/path assigned during the stay; not used.
+admitdxtext,Admitdxtext,remove,after prediction,Admission diagnosis text/path assigned during the stay; not used.
+apachepatientresultsid,Apachepatientresultsid,remove,before prediction,Identifier; not a clinical predictor.
+apachePatientResult.patientunitstayid,Patientunitstayid,remove,before prediction,Identifier; not a clinical predictor.
+physicianspeciality,Physicianspeciality,remove,after prediction,APACHE result table; all columns are model outputs or outcomes.
+physicianinterventioncategory,Physicianinterventioncategory,remove,after prediction,APACHE result table; all columns are model outputs or outcomes.
+acutephysiologyscore,Acutephysiologyscore,remove,after prediction,APACHE result table; all columns are model outputs or outcomes.
+apachescore,Apachescore,remove,after prediction,APACHE result table; all columns are model outputs or outcomes.
+apacheversion,Apacheversion,remove,after prediction,APACHE result table; all columns are model outputs or outcomes.
+predictedicumortality,Predictedicumortality,remove,after prediction,Outcome field or model output; leaks the mortality target.
+actualicumortality,Actualicumortality,remove,after prediction,Outcome field or model output; leaks the mortality target.
+predictediculos,Predictediculos,remove,after prediction,Outcome field or model output; leaks the mortality target.
+actualiculos,Actualiculos,remove,after prediction,Outcome field or model output; leaks the mortality target.
+predictedhospitalmortality,Predictedhospitalmortality,remove,after prediction,Outcome field or model output; leaks the mortality target.
+actualhospitalmortality,Actualhospitalmortality,remove,after prediction,Outcome field or model output; leaks the mortality target.
+predictedhospitallos,Predictedhospitallos,remove,after prediction,Outcome field or model output; leaks the mortality target.
+actualhospitallos,Actualhospitallos,remove,after prediction,Outcome field or model output; leaks the mortality target.
+preopmi,Preopmi,remove,after prediction,APACHE result table; all columns are model outputs or outcomes.
+preopcardiaccath,Preopcardiaccath,remove,after prediction,APACHE result table; all columns are model outputs or outcomes.
+ptcawithin24h,Ptcawithin24h,remove,after prediction,APACHE result table; all columns are model outputs or outcomes.
+unabridgedunitlos,Unabridgedunitlos,remove,after prediction,APACHE result table; all columns are model outputs or outcomes.
+unabridgedhosplos,Unabridgedhosplos,remove,after prediction,APACHE result table; all columns are model outputs or outcomes.
+actualventdays,Actualventdays,remove,after prediction,Outcome field or model output; leaks the mortality target.
+predventdays,Predventdays,remove,after prediction,Outcome field or model output; leaks the mortality target.
+unabridgedactualventdays,Unabridgedactualventdays,remove,after prediction,Outcome field or model output; leaks the mortality target.
+__target__,Target,target,after prediction,Binary label: 1 when hospital discharge status is Expired.
+__group__,Group,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.

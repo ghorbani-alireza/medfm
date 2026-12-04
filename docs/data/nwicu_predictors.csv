@@ -1,0 +1,70 @@
+COLUMN,Description,decision,available,why
+admissions.subject_id,Subject id,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.
+admissions.hadm_id,Hadm id,remove,before prediction,"Identifier or lookup key, not a clinical predictor."
+admittime,Admittime,remove,before prediction,Timestamp / anchor year used for cohort construction or time windows; not a predictor.
+dischtime,Dischtime,remove,before prediction,Timestamp / anchor year used for cohort construction or time windows; not a predictor.
+deathtime,Deathtime,remove,before prediction,Timestamp / anchor year used for cohort construction or time windows; not a predictor.
+admission_type,Admission type,keep,before prediction,Admission type known at hospital admission.
+admit_provider_id,Admit provider id,remove,after prediction,"Provider identifier, not a clinical predictor."
+admission_location,Admission location,keep,before prediction,Admission source known at hospital admission.
+discharge_location,Discharge location,target,after prediction,EXPIRED / EXPIRED - HOSPICE defines the mortality label; excluded from X.
+insurance,Insurance,keep,before prediction,Insurance known at hospital admission.
+language,Language,remove,before prediction,56 distinct values; dropped to avoid a sparse high-cardinality dummy encoding.
+marital_status,Marital status,keep,before prediction,Marital status known at hospital admission.
+race,Race,keep,before prediction,Race known at hospital admission.
+edregtime,Edregtime,remove,before prediction,Timestamp / anchor year used for cohort construction or time windows; not a predictor.
+edouttime,Edouttime,remove,before prediction,Timestamp / anchor year used for cohort construction or time windows; not a predictor.
+hospital_expire_flag,Hospital expire flag,remove,after prediction,Near-constant in this extract; discharge_location is used instead.
+patients.subject_id,Subject id,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.
+gender,Gender,keep,before prediction,Sex; dummy encoded by the loader.
+anchor_age,Anchor age,remove,before prediction,Used only to derive age at admission; not a raw predictor.
+anchor_year,Anchor year,remove,before prediction,Timestamp / anchor year used for cohort construction or time windows; not a predictor.
+anchor_year_group,Anchor year group,remove,before prediction,Timestamp / anchor year used for cohort construction or time windows; not a predictor.
+dod,Dod,remove,after prediction,Date of death; outcome timing.
+labevent_id,Labevent id,remove,before prediction,"Identifier or lookup key, not a clinical predictor."
+labevents.subject_id,Subject id,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.
+labevents.hadm_id,Hadm id,remove,before prediction,"Identifier or lookup key, not a clinical predictor."
+specimen_id,Specimen id,remove,before prediction,"Identifier or lookup key, not a clinical predictor."
+labevents.itemid,Itemid,remove,before prediction,"Identifier or lookup key, not a clinical predictor."
+order_provider_id,Order provider id,remove,before prediction,"Identifier or lookup key, not a clinical predictor."
+charttime,Charttime,remove,before prediction,Timestamp / anchor year used for cohort construction or time windows; not a predictor.
+storetime,Storetime,remove,before prediction,Timestamp / anchor year used for cohort construction or time windows; not a predictor.
+value,Value,remove,before prediction,Lab metadata not used; only numeric valuenum of selected labs is retained.
+valuenum,Valuenum,remove,before prediction,Used to build the derived lab_* predictors; not kept as a raw column.
+valueuom,Valueuom,remove,before prediction,Lab metadata not used; only numeric valuenum of selected labs is retained.
+ref_range_lower,Ref range lower,remove,before prediction,Lab metadata not used; only numeric valuenum of selected labs is retained.
+ref_range_upper,Ref range upper,remove,before prediction,Lab metadata not used; only numeric valuenum of selected labs is retained.
+flag,Flag,remove,before prediction,Lab metadata not used; only numeric valuenum of selected labs is retained.
+priority,Priority,remove,before prediction,Lab metadata not used; only numeric valuenum of selected labs is retained.
+comments,Comments,remove,before prediction,Lab metadata not used; only numeric valuenum of selected labs is retained.
+d_labitems.itemid,Itemid,remove,before prediction,"Identifier or lookup key, not a clinical predictor."
+label,Label,remove,before prediction,Used to build the derived lab_* predictors; not kept as a raw column.
+fluid,Fluid,remove,before prediction,Lab metadata not used; only numeric valuenum of selected labs is retained.
+category,Category,remove,before prediction,Lab metadata not used; only numeric valuenum of selected labs is retained.
+icustays.subject_id,Subject id,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.
+icustays.hadm_id,Hadm id,remove,before prediction,"Identifier or lookup key, not a clinical predictor."
+stay_id,Stay id,remove,before prediction,"Identifier or lookup key, not a clinical predictor."
+first_careunit,First careunit,keep,before prediction,"First ICU care unit, known at ICU admission."
+last_careunit,Last careunit,remove,after prediction,"Last ICU unit; later information, first_careunit is used instead."
+intime,Intime,remove,before prediction,Not retained in the predefined predictor set.
+outtime,Outtime,remove,before prediction,Not retained in the predefined predictor set.
+los,Los,remove,after prediction,ICU length of stay; known only at discharge.
+age,Age,keep,before prediction,"Age at admission from anchor_age/anchor_year, clipped to 18-90."
+lab_albumin,Lab albumin,keep,before prediction,Mean of the first 24 hours of ICU albumin after intime.
+lab_bilirubin_total,Lab bilirubin total,keep,before prediction,Mean of the first 24 hours of ICU bilirubin_total after intime.
+lab_bun,Lab bun,keep,before prediction,Mean of the first 24 hours of ICU bun after intime.
+lab_chloride,Lab chloride,keep,before prediction,Mean of the first 24 hours of ICU chloride after intime.
+lab_creatinine,Lab creatinine,keep,before prediction,Mean of the first 24 hours of ICU creatinine after intime.
+lab_glucose,Lab glucose,keep,before prediction,Mean of the first 24 hours of ICU glucose after intime.
+lab_hematocrit,Lab hematocrit,keep,before prediction,Mean of the first 24 hours of ICU hematocrit after intime.
+lab_hemoglobin,Lab hemoglobin,keep,before prediction,Mean of the first 24 hours of ICU hemoglobin after intime.
+lab_lactate,Lab lactate,keep,before prediction,Mean of the first 24 hours of ICU lactate after intime.
+lab_platelets,Lab platelets,keep,before prediction,Mean of the first 24 hours of ICU platelets after intime.
+lab_potassium,Lab potassium,keep,before prediction,Mean of the first 24 hours of ICU potassium after intime.
+lab_pt,Lab pt,keep,before prediction,Mean of the first 24 hours of ICU pt after intime.
+lab_ptt,Lab ptt,keep,before prediction,Mean of the first 24 hours of ICU ptt after intime.
+lab_sodium,Lab sodium,keep,before prediction,Mean of the first 24 hours of ICU sodium after intime.
+lab_wbc,Lab wbc,keep,before prediction,Mean of the first 24 hours of ICU wbc after intime.
+had_ed,Had ed,keep,before prediction,ED registration before admission; available at admission.
+__target__,Target,target,after prediction,Binary label: 1 for EXPIRED / EXPIRED - HOSPICE discharge.
+__group__,Group,group,before prediction,Patient ID used only for patient-disjoint resampling; never a feature.
