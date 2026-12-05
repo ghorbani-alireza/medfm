@@ -41,6 +41,7 @@ dependencies = [
     "pyyaml==6.0.3",
     "threadpoolctl==3.7.0",
     "exaonetabular @ git+https://github.com/LGAI-Research/EXAONE-Tabular.git@8638e07d09fad154249bd75ba4786181491f7025",
+    "quadro @ git+https://github.com/ghorbani-alireza/QUADRO.git@5dafc2892209a62f0e28dbc3eb522e6e143f870b",
     "db-dtypes>=1.8.0",
 ]
 
@@ -54,7 +55,7 @@ default-groups = ["dev", "notebook"]
 
 [tool.setuptools.packages.find]
 where = ["src", "vendor"]
-include = ["medfm*", "quadro*", "tabpfn_v25*", "tabpfn_v26*", "tabpfn_v3*", "tabpfn_v35*"]
+include = ["medfm*", "tabpfn_v25*", "tabpfn_v26*", "tabpfn_v3*", "tabpfn_v35*"]
 
 [tool.setuptools.package-data]
 "*" = ["*.pt", "*.json", "*.yaml", "*.yml", "*.txt", "LICENSE*", "COPYING*", "NOTICE*"]

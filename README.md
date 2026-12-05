@@ -196,8 +196,10 @@ same command works for a saved pilot directory.
 
 Tables are `measures.csv` (per-method mean ± SD with Monte Carlo SE),
 `best_methods.csv` (best and second-best per group, each with its MCSE), and
-`best_vs_best.csv` (the best tree and best foundation per measure, their mean
-values, and the paired foundation-minus-tree effect with its MCSE).
+`best_vs_best.csv` (the best tree and the selected foundation models per measure,
+their mean values, and the paired foundation-minus-tree effect with its MCSE).
+Forest plots compare TabPFN 3.5 and TabICL v2 with the best tree; pilot forests
+keep their previous top-two view.
 When `--baseline` is given, `sample_size_changes.csv` reports the sensitivity-minus-main
 change in the mean for AUC, Brier and ClassError only; no change-in-MCSE table is
 produced. Both `gain_AUC.png` and `gain_Brier.png` are saved in `plots/`.
@@ -206,7 +208,7 @@ produced. Both `gain_AUC.png` and `gain_Brier.png` are saved in `plots/`.
 ## Files
 
 - `src/medfm/`: data loading, settings, model runners, analysis, and reporting.
-- `src/quadro/`: the QUADRO classifier and its mathematical solvers.
+- `quadro`: installed from <https://github.com/ghorbani-alireza/QUADRO>; the QUADRO classifier is no longer vendored in this repository.
 - `vendor/`: the four renamed TabPFN source copies.
 - `scripts/`: main function to run analysis and get reports.
 - `notebooks/run_analysis.ipynb`: model checks, pilot, and reports from saved results.
