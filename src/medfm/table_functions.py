@@ -266,18 +266,30 @@ def build_best_methods_table(errors_dict, metrics=None, filename='best_methods.c
     return printable.style.format(formats, na_rep='—')
 
 
-def _effect_pairs(df, metric, all_models=False, n_foundation=2):
+def _effect_pairs(df, metric, all_models=False, n_foundation=2,
+                  foundation_methods=None):
     """Select (rank, foundation method, tree method) pairs for one measure.
 
     Compare the top ``n_foundation`` foundation models against the single best
     tree method (ranked on this metric/setting). Use ``n_foundation=0`` to
-    include all available foundation models. ``all_models`` keeps the legacy
-    diagnostics: all foundation models versus the best tree plus the best
+    include all available foundation models. Alternatively, pass
+    ``foundation_methods`` to compare exactly those models (in the given order)
+    against the best tree, regardless of their rank. ``all_models`` keeps the
+    legacy diagnostics: all foundation models versus the best tree plus the best
     foundation versus every other tree method.
     """
     tree = _rank_methods(df, TREE_METHODS, metric)
+    if not tree:
+        return []
+
+    if foundation_methods is not None:
+        observed = set(_rank_methods(df, FOUNDATION_METHODS, metric))
+        selected = [method for method in foundation_methods if method in observed]
+        return [(rank, method, tree[0])
+                for rank, method in enumerate(selected, start=1)]
+
     foundation = _rank_methods(df, FOUNDATION_METHODS, metric)
-    if not tree or not foundation:
+    if not foundation:
         return []
 
     n = len(foundation) if n_foundation == 0 else min(max(n_foundation, 0), len(foundation))
@@ -290,18 +302,19 @@ def _effect_pairs(df, metric, all_models=False, n_foundation=2):
     return pairs
 
 
-def build_effect_table(errors_dict, metrics=None, filename='best_vs_best.csv', tables_dir=None, all_models=False, n_foundation=2):
+def build_effect_table(errors_dict, metrics=None, filename='best_vs_best.csv', tables_dir=None, all_models=False, n_foundation=2, foundation_methods=None):
     """Summarize within-run differences, foundation minus tree, as mean, SD, and MCSE.
 
     Only AUC, ClassError and Brier are comparison metrics. Runtime is not
     reported here. Baseline methods are excluded. Select the best tree
     method and the top ``n_foundation`` foundation methods once per measure
     using all repetitions (``n_foundation=0`` uses every available foundation
-    model). Each setting/measure gets one row per selected foundation compared
-    against the same best tree; ``Foundation rank`` identifies the row so effects
-    can be drawn as separate series. A positive mean effect means the foundation
-    model scored higher; for Brier and ClassError lower is better, so a negative
-    effect favors the foundation model.
+    model). Pass ``foundation_methods`` to compare a fixed set of models instead
+    of the top-ranked ones. Each setting/measure gets one row per selected
+    foundation compared against the same best tree; ``Foundation rank``
+    identifies the row so effects can be drawn as separate series. A positive
+    mean effect means the foundation model scored higher; for Brier and
+    ClassError lower is better, so a negative effect favors the foundation model.
     """
     metrics = [m for m in (metrics or COMPARISON_METRICS)
                if m in COMPARISON_METRICS]
@@ -309,7 +322,8 @@ def build_effect_table(errors_dict, metrics=None, filename='best_vs_best.csv', t
     for sid, df in errors_dict.items():
         for metric in metrics:
             for foundation_rank, foundation_method, tree_method in _effect_pairs(
-                    df, metric, all_models=all_models, n_foundation=n_foundation):
+                    df, metric, all_models=all_models, n_foundation=n_foundation,
+                    foundation_methods=foundation_methods):
                 foundation_values = _numeric(df[f'{foundation_method}_{metric}'])
                 tree_values = _numeric(df[f'{tree_method}_{metric}'])
                 # Keep the original repetition indices: a missing value in one
@@ -339,7 +353,7 @@ def build_effect_table(errors_dict, metrics=None, filename='best_vs_best.csv', t
     }, na_rep='—')
 
 
-def build_effect_samples(errors_dict, metrics=None, filename=None, tables_dir=None, n_foundation=2):
+def build_effect_samples(errors_dict, metrics=None, filename=None, tables_dir=None, n_foundation=2, foundation_methods=None):
     """Per-run foundation-minus-tree differences for the headline comparisons.
 
     ``build_effect_table`` collapses the paired differences to a mean and SD.
@@ -347,15 +361,18 @@ def build_effect_samples(errors_dict, metrics=None, filename=None, tables_dir=No
     row per repetition with the setting, metric, foundation method, tree method
     and signed effect. Method names stay as stored result keys so plots can look
     up their colours. Use ``n_foundation=0`` to include all available foundation
-    models (otherwise the top ``n_foundation``). Set ``filename`` to also save
-    the long table as a CSV.
+    models (otherwise the top ``n_foundation``). Pass ``foundation_methods`` to
+    keep a fixed set of models instead. Set ``filename`` to also save the long
+    table as a CSV.
     """
     metrics = [m for m in (metrics or COMPARISON_METRICS)
                if m in COMPARISON_METRICS]
     rows = []
     for sid, df in errors_dict.items():
         for metric in metrics:
-            for foundation_rank, foundation_method, tree_method in _effect_pairs(df, metric, n_foundation=n_foundation):
+            for foundation_rank, foundation_method, tree_method in _effect_pairs(
+                    df, metric, n_foundation=n_foundation,
+                    foundation_methods=foundation_methods):
                 foundation_values = pd.to_numeric(df[f'{foundation_method}_{metric}'], errors='coerce')
                 tree_values = pd.to_numeric(df[f'{tree_method}_{metric}'], errors='coerce')
                 paired = pd.DataFrame({'Foundation': foundation_values, 'Tree': tree_values})

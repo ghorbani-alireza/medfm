@@ -705,7 +705,7 @@ def _half_violin_side(method, index=0):
 
 def plot_effect_forest(effect_frame, metrics=('AUC', 'Brier'), labels=None,
                        dir=None, figsize=None, save_path=None, effect_samples=None,
-                       n_foundation=2):
+                       n_foundation=2, foundation_methods=None):
     """Compare top foundation models with the best tree, one plot per metric.
 
     ``n_foundation`` controls how many top-performing foundation models (ranked
@@ -713,9 +713,14 @@ def plot_effect_forest(effect_frame, metrics=('AUC', 'Brier'), labels=None,
     shows the best two, ``3`` the top three, and ``0`` shows every available
     foundation model. To build effect data for a custom count, pass
     ``n_foundation`` to ``build_effect_table`` / ``build_effect_samples`` and
-    provide the results here. For convenience, ``effect_frame`` may also be an
-    ``errors_dict`` mapping setting IDs to result DataFrames; the table and
-    paired samples are then built automatically for ``n_foundation``.
+    provide the results here. A pre-built ``effect_frame`` with a
+    ``Foundation rank`` column is also limited to the top ``n_foundation`` rows,
+    so a table that keeps every model can be plotted as a two-model comparison.
+    Pass ``foundation_methods`` to compare a fixed set of models instead (for
+    example, ``('TabPFN_v35', 'TabICL-V2')``). For convenience,
+    ``effect_frame`` may also be an ``errors_dict`` mapping setting IDs to
+    result DataFrames; the table and paired samples are then built automatically
+    for ``n_foundation`` or ``foundation_methods``.
 
     When paired samples are available, each comparison is drawn as an upward
     half violin of foundation-minus-tree differences with a black line at the
@@ -744,12 +749,16 @@ def plot_effect_forest(effect_frame, metrics=('AUC', 'Brier'), labels=None,
             from medfm.table_functions import build_effect_samples as _build_effect_samples
         if isinstance(metrics, str):
             metrics = [metrics]
-        effect_obj = _build_effect_table(errors_dict, metrics=metrics, filename=None,
-                                         n_foundation=n_foundation)
+        effect_obj = _build_effect_table(
+            errors_dict, metrics=metrics, filename=None,
+            n_foundation=n_foundation, foundation_methods=foundation_methods,
+        )
         if effect_obj is None:
             return
-        effect_samples = _build_effect_samples(errors_dict, metrics=metrics,
-                                               n_foundation=n_foundation)
+        effect_samples = _build_effect_samples(
+            errors_dict, metrics=metrics, n_foundation=n_foundation,
+            foundation_methods=foundation_methods,
+        )
         effect_frame = getattr(effect_obj, 'data', effect_obj)
 
     if effect_frame is None or getattr(effect_frame, 'empty', True):
@@ -771,6 +780,15 @@ def plot_effect_forest(effect_frame, metrics=('AUC', 'Brier'), labels=None,
         work = frame.copy()
         if 'Foundation rank' not in work.columns:
             work['Foundation rank'] = work.groupby(level=0).cumcount() + 1
+        # A pre-built effect frame may cover every foundation model (for
+        # example, a saved table). Limit the plot itself to the requested
+        # methods without changing the table that was passed in.
+        if foundation_methods is not None:
+            wanted = {str(method) for method in foundation_methods}
+            work = work[work['Foundation method'].astype(str).isin(wanted)]
+        elif n_foundation:
+            ranks = pd.to_numeric(work['Foundation rank'], errors='coerce')
+            work = work[ranks <= n_foundation]
         settings = sorted(set(work.index), key=_setting_order_key)
 
         records = []

@@ -157,13 +157,14 @@ def main(argv=None):
         labels = read_labels({name: str(path) for name, path in files.items()})
         bayes = read_bayes_auc(files) if not (args.no_bayes_auc and args.no_bayes_roc) else {}
         names = list(results)
-        # Real-data reports show every available foundation model against the
-        # best tree ensemble. Simulation reports keep the two-model headline
-        # comparison used in the paper.
+        # Tables keep their existing coverage: every foundation model for
+        # real-data reports, the paper's two-model comparison for simulations.
+        # Forests highlight TabPFN 3.5 and TabICL v2 against the best tree,
+        # except for pilot reports, which keep the previous top-two behaviour.
         is_real_data = any(str(name).startswith('realdata_') for name in files)
-        n_foundation = 0 if is_real_data else 2
-        if is_real_data:
-            print('Real-data report: showing all foundation models versus best tree ensemble')
+        is_pilot = any('pilot' in str(name).lower() for name in files)
+        table_n_foundation = 0 if is_real_data else 2
+        forest_methods = None if is_pilot else ['TabPFN_v35', 'TabICL-V2']
         table_dir = args.results / 'tables'
         plot_dir = args.results / 'plots'
         table_dir.mkdir(exist_ok=True)
@@ -171,9 +172,19 @@ def main(argv=None):
         build_measures_table(results, filename='measures.csv', tables_dir=table_dir)
         build_best_methods_table(results, filename='best_methods.csv', tables_dir=table_dir)
         effect = build_effect_table(results, filename='best_vs_best.csv', tables_dir=table_dir,
-                                    n_foundation=n_foundation)
-        effect_samples = build_effect_samples(results, metrics=METRICS,
-                                             n_foundation=n_foundation)
+                                    n_foundation=table_n_foundation)
+        if forest_methods is None:
+            plot_effect = effect
+            plot_effect_samples = build_effect_samples(
+                results, metrics=METRICS, n_foundation=2)
+            forest_n_foundation = 2
+        else:
+            plot_effect = build_effect_table(
+                results, metrics=METRICS, filename=None,
+                foundation_methods=forest_methods)
+            plot_effect_samples = build_effect_samples(
+                results, metrics=METRICS, foundation_methods=forest_methods)
+            forest_n_foundation = 0
         gain = None
         if baseline is not None:
             gain = build_gain_table(
@@ -186,10 +197,11 @@ def main(argv=None):
         plot_roc_curves_grid(results, names, labels=labels, dir=plots, save_path='roc.png', bayes_auc=bayes, show_bayes_roc=not args.no_bayes_roc)
         plot_runtime_barplot_simple(results, names, labels=labels, dir=plots,
                                     save_path='runtime.png', table=True)
-        if effect is not None:
-            plot_effect_forest(effect.data, effect_samples=effect_samples,
+        if plot_effect is not None:
+            plot_effect_forest(plot_effect.data, effect_samples=plot_effect_samples,
                                labels=labels, dir=plots, save_path='forest.png',
-                               n_foundation=n_foundation)
+                               n_foundation=forest_n_foundation,
+                               foundation_methods=forest_methods)
         if gain is not None:
             base_rows = training_rows(next(iter(baseline_files.values())))
             sens_rows = training_rows(next(iter(sensitivity_files.values())))
