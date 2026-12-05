@@ -83,6 +83,27 @@ The four TabPFN source packages local names (`tabpfn_v25`, `tabpfn_v26`, `tabpfn
 allow the versions to be imported together for side-by-side comparison.
 
 
+### QUADRO dependency
+
+QUADRO is installed from its standalone GitHub repository and is not vendored
+in this repository. `pyproject.toml` already declares it, and `uv.lock` pins the
+exact commit, so `uv sync --locked --group notebook` installs it automatically.
+
+To add it manually to a checkout, or to refresh the pin, run:
+
+```bash
+uv add "quadro @ git+https://github.com/ghorbani-alireza/QUADRO.git@4774f59994977165bfc5c8e19baafd12098dd27c"
+uv lock
+uv sync --locked --group notebook
+```
+
+Verify the import with:
+
+```bash
+uv run --locked python -c "from quadro import QUADROClassifier; print(QUADROClassifier.__module__)"
+```
+
+
 ## Foundation models included
 
 Default ensemble settings and pretrained checkpoint filenames (check out notebooks/run_analysis.ipynb):

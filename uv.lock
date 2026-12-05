@@ -1194,7 +1194,7 @@ requires-dist = [
     { name = "pydantic", specifier = "==2.13.5" },
     { name = "pydantic-settings", specifier = "==2.15.0" },
     { name = "pyyaml", specifier = "==6.0.3" },
-    { name = "quadro", git = "https://github.com/ghorbani-alireza/QUADRO.git?rev=5dafc2892209a62f0e28dbc3eb522e6e143f870b" },
+    { name = "quadro", git = "https://github.com/ghorbani-alireza/QUADRO.git?rev=4774f59994977165bfc5c8e19baafd12098dd27c" },
     { name = "safetensors", specifier = "==0.8.0" },
     { name = "scikit-learn", specifier = "==1.7.2" },
     { name = "scipy", specifier = "==1.18.1" },
@@ -1952,7 +1952,7 @@ wheels = [
 [[package]]
 name = "quadro"
 version = "0.1.0"
-source = { git = "https://github.com/ghorbani-alireza/QUADRO.git?rev=5dafc2892209a62f0e28dbc3eb522e6e143f870b#5dafc2892209a62f0e28dbc3eb522e6e143f870b" }
+source = { git = "https://github.com/ghorbani-alireza/QUADRO.git?rev=4774f59994977165bfc5c8e19baafd12098dd27c#4774f59994977165bfc5c8e19baafd12098dd27c" }
 dependencies = [
     { name = "numpy" },
     { name = "scikit-learn" },
