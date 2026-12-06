@@ -41,7 +41,7 @@ dependencies = [
     "pyyaml==6.0.3",
     "threadpoolctl==3.7.0",
     "exaonetabular @ git+https://github.com/LGAI-Research/EXAONE-Tabular.git@8638e07d09fad154249bd75ba4786181491f7025",
-    "quadro @ git+https://github.com/ghorbani-alireza/QUADRO.git@4774f59994977165bfc5c8e19baafd12098dd27c",
+    "quadro @ git+https://github.com/ghorbani-alireza/QUADRO.git@d0ef273676f202771dfd3a3eaa86439692927196",
     "db-dtypes>=1.8.0",
 ]
 
