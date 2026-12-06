@@ -83,6 +83,19 @@ def _make_settings():
         sigma2=np.diag([1.3]*10 + [1]*30),
         dist='Normal'
     )
+    
+    # Setting 7+ 
+    block1 = np.full((20, 20), 0.4) + np.eye(20) * (1 - 0.4)
+    block2 = np.eye(20)
+    sig_7p = block_diag(block1, block2)
+    S['7+'] = dict(
+        label='Setting 7+: Sparse Heavy-tailed t',
+        n={'n1_tr': 100, 'n2_tr': 100, 'n1_te': 500, 'n2_te': 500},
+        mu={'mu1': np.zeros(40), 'mu2': np.array([0.7]*10 + [0]*30)},
+        sigma1=sig_7p,
+        sigma2=np.linalg.inv(np.linalg.inv(sig_7p) + np.eye(40)),
+        dist='t', df=5,
+    )
 
     # ── Setting 8 ─────────────────────────────────────────
     S[8] = dict(
@@ -112,18 +125,6 @@ def _make_sensitivity():
         new['label'] = cfg['label'] + ' (Sensitivity)'
         S[sid] = new
 
-    # Setting 7+ : 40-dim with block covariance + t-dist
-    block1 = np.full((20, 20), 0.4) + np.eye(20) * (1 - 0.4)
-    block2 = np.eye(20)
-    sig_7p = block_diag(block1, block2)
-    S['7+'] = dict(
-        label='Setting 7+: Heavy-tailed t mixed linear and quadratic signal (p=40)',
-        n={'n1_tr': 250, 'n2_tr': 250, 'n1_te': 500, 'n2_te': 500},
-        mu={'mu1': np.zeros(40), 'mu2': np.array([0.7]*5 + [0]*35)},
-        sigma1=sig_7p,
-        sigma2=np.linalg.inv(np.linalg.inv(sig_7p) + np.eye(40)),
-        dist='t', df=5,
-    )
     return S
 
 

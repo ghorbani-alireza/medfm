@@ -13,13 +13,7 @@ import numpy as np
 
 
 def _read_pickle_auto(path):
-	"""Read a benchmark pickle, whether it is raw or gzip-compressed.
-
-	Pandas normally chooses decompression from the filename extension, so a
-	gzip stream saved behind a plain ``.pkl`` name is read as raw bytes. This
-	helper checks the first two bytes instead: ``\\x1f\\x8b`` is the gzip magic
-	number. Compressed and uncompressed benchmark files can therefore share the
-	same ``.pkl`` suffix.
+	"""Read a pickle, whether it is raw or gzip-compressed.
 	"""
 	# Read only the header; the rest of the file is handled by pandas.
 	with open(path, "rb") as handle:
@@ -31,19 +25,9 @@ def _read_pickle_auto(path):
 
 
 def load_echo_data(path):
-	"""Read the echocardiography data and predict report-coded LV systolic abnormality.
-
+	"""Read the echocardiography data for prediction of report-coded LV systolic abnormality.
 	This is a pre-echo prediction task: the model may only use information that
-	is available before the echocardiogram is performed. We would like to
-	investigate how well classification methods predict report-coded LV
-	systolic abnormality in patients from information available before the
-	echocardiogram.
-
-	LV systolic abnormality (especially dysfunction) is common in septic shock
-	(reported in 65% of patients in an early septic-shock series) and is often
-	underestimated without echocardiography, which is the bedside tool used to
-	characterise it (Vieillard-Baron, Ann Intensive Care 2011,
-	DOI 10.1186/2110-5820-1-6).
+	is available before the echocardiogram is performed.
 	"""
 	data1_path = path + "data1_echo_notes.pkl"
 	df1 = _read_pickle_auto(data1_path)
@@ -111,8 +95,6 @@ def load_echo_data(path):
 def load_glucose_data(path):
 
 	"""Read the glucose data and build one row per eligible insulin event.
-
-
 	"""
 	data2_path = path + "data2_blood_glucose_management.pkl"
 	df2 = _read_pickle_auto(data2_path)
@@ -249,16 +231,7 @@ def load_glucose_data(path):
 
 
 def load_blood_gas_data(path):
-	"""Read blood-gas data and predict whether SaO2 is below 88%.
-
-	The research question is whether this hypoxemia
-	label is predictable from SpO2 and the other clinical variables available
-	at the blood gas. SpO2 is kept as a predictor.
-
-	Provenance: this data combines MIMIC-III and MIMIC-IV records. Those sources
-	overlap and MIMIC-IV regenerated patient identifiers, so the same subject
-	may appear under different IDs; patient-disjoint splitting cannot detect
-	that cross-source case.
+	"""Read blood-gas data and ready for prediction of whether SaO2 is below 88%.
 	"""
 	data3_path = path + "data3_blood_gas_oximetry.pkl" 
 	df3 = _read_pickle_auto(data3_path)
@@ -315,9 +288,6 @@ def load_blood_gas_data(path):
 
 def load_sepsis_data(path):
 	"""Predict sepsis during the ICU stay from the first 24 hours.
-
-	Source: PhysioNet/Computing in Cardiology Challenge 2019 (Sepsis) v1.0.0
-	training sets A and B; one row per ICU stay.
 	"""
 	SEPSIS_FEATURES = (
 		"age", "gender", "hosp_adm_time", "hr_mean", "o2sat_mean", "temp_mean",
@@ -372,9 +342,6 @@ def load_sepsis_data(path):
 
 def load_mimic_iv_ed_data(path):
 	"""Predict hospital admission from the MIMIC-IV-ED triage assessment.
-
-	Source: MIMIC-IV-ED v2.2 ``edstays`` joined to the first ``triage`` row
-	for each ED stay.
 	"""
 	ED_FEATURES = (
 		"gender", "race", "arrival_transport", "temperature", "heartrate", "resprate",
@@ -423,8 +390,7 @@ def load_mimic_iv_ed_data(path):
 
 def load_nwicu_data(path):
 	"""Predict in-hospital mortality in the Northwestern ICU cohort.
-
-	Source: NWICU v0.1.0 hospital admissions, patients, ICU stays, and the
+    hospital admissions, patients, ICU stays, and the
 	first 24 hours of mapped ICU labs.
 	"""
 	NWICU_FEATURES = (
@@ -478,9 +444,6 @@ def load_nwicu_data(path):
 
 def load_eicu_data(path):
 	"""Predict in-hospital mortality in the multi-center eICU cohort.
-
-	Source: eICU-CRD v2.0 ``patient``, ``apacheApsVar``, ``apachePredVar``,
-	and ``hospital`` tables; one row per ICU unit stay.
 	"""
 	EICU_FEATURES = (
 		"age", "gender", "ethnicity", "admissionheight", "admissionweight",
@@ -538,8 +501,6 @@ def load_eicu_data(path):
 
 def load_inspire_data(path):
 	"""Predict ICU admission after surgery in the Korean INSPIRE cohort.
-
-	Source: INSPIRE v1.4.2 ``operations`` table; one row per operation.
 	"""
 	INSPIRE_FEATURES = (
 		"age", "sex", "weight", "height", "bmi", "race", "asa", "emop", "department",
@@ -557,8 +518,7 @@ def load_inspire_data(path):
 
 	# Step 3: keep the preoperative/intraoperative variables in
 	# INSPIRE_FEATURES. bmi, procedure_chapter and op_duration_h are derived
-	# from weight/height, ICD-10-PCS, and OR times. The raw tables contain more
-	# columns, but the prepared pickle keeps only this list. Excluded columns:
+	# from weight/height, ICD-10-PCS, and OR times. Excluded columns:
 	#   * subject_id (kept only as __group__), hadm_id, op_id, case_id;
 	#   * all raw timestamps and outcomes, including icuout_time and mortality
 	#     times;

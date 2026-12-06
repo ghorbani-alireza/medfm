@@ -65,48 +65,13 @@ To set up multiple TabPFN versions in `vendor/`, recreate them with:
 uv run --locked python scripts/setup_vendor.py
 ```
 
-Add `--force` to replace existing copies; otherwise existing copies are skipped.
-The script ends by checking the four packages and printing their tags, so no
-separate check command is needed:
-
-```
-tabpfn_v25: v6.0.0 (tabpfn_v25) TabPFNClassifier
-tabpfn_v26: v7.1.1 (tabpfn_v26) TabPFNClassifier
-tabpfn_v3: v8.5.0 (tabpfn_v3) TabPFNClassifier
-tabpfn_v35: v9.0.0 (tabpfn_v35) TabPFNClassifier
-```
-
-To verify an existing checkout without changing anything, run the same script
-with `--check`.
-
-The four TabPFN source packages local names (`tabpfn_v25`, `tabpfn_v26`, `tabpfn_v3`, and `tabpfn_v35`)
-allow the versions to be imported together for side-by-side comparison.
-
-
-### QUADRO dependency
-
-QUADRO is installed from its standalone GitHub repository and is not vendored
-in this repository. `pyproject.toml` already declares it, and `uv.lock` pins the
-exact commit, so `uv sync --locked --group notebook` installs it automatically.
-
-To add it manually to a checkout, or to refresh the pin, run:
-
-```bash
-uv add "quadro @ git+https://github.com/ghorbani-alireza/QUADRO.git@4774f59994977165bfc5c8e19baafd12098dd27c"
-uv lock
-uv sync --locked --group notebook
-```
-
-Verify the import with:
-
-```bash
-uv run --locked python -c "from quadro import QUADROClassifier; print(QUADROClassifier.__module__)"
-```
+Add `--force` to replace existing copies; otherwise existing copies are skipped. This
+allows the versions to be imported together for side-by-side comparison.
 
 
 ## Foundation models included
 
-Default ensemble settings and pretrained checkpoint filenames (check out notebooks/run_analysis.ipynb):
+Default ensemble settings and pretrained checkpoint filenames:
 
 | Model | Ensemble setting | Checkpoint filename |
 |--------------------|--------------------|----------------------------------------------------|
@@ -129,6 +94,7 @@ HF_TOKEN = "your_huggingface_token"
 TABPFN_TOKEN = "your_tabpfn_token"
 ```
 
+### Real Datasets
 For real-data resampling, we used 8 datasets:
 
 | Data File | Task (positive class) |  DOI |
@@ -142,9 +108,6 @@ For real-data resampling, we used 8 datasets:
 | `data7_eicu.pkl`                       | In-hospital mortality (eICU-CRD) | https://doi.org/10.13026/C2WM1R |
 | `data8_inspire.pkl`                    | ICU admission within 24 h of surgery | https://doi.org/10.13026/1eay-yc85 |
 
-The per-column prediction decisions are documented in
-`docs/data/`. Each CSV lists the source columns, the target and
-group keys, every retained feature, and every excluded column with the reason.
 
 The raw records are controlled-access electronic health records and are not
 redistributed here. Access is governed by the PhysioNet data-use agreements for
@@ -155,24 +118,22 @@ separately and are not part of this repository.
 
 ## 2. Run the full analyses from the terminal
 
-The pilot includes EXAONE; the full analyses run all other model runners.
-
-Pilot: setting 2, 20 repetitions, using the normal sequential `simulation()` function:
+The pilot includes all foundation models for setting 2, 20 repetitions, using the normal sequential `simulation()` function:
 
 ```bash
 uv run --locked python scripts/run_analysis.py pilot --output io/sim_results/pilot_setting2_new
 ```
 
-The pilot also accepts `--repetitions`, `--seed`, and `--settings`. Choose a new
-output directory for each run.
+The pilot also accepts `--repetitions`, `--seed`, and `--settings`. 
 
-Main simulation: all eight baseline settings:
+
+Main simulation: all nine baseline settings:
 
 ```bash
 uv run --locked python scripts/run_analysis.py simulation --repetitions 100 --output io/sim_results/main
 ```
 
-Sensitivity analysis: the nine sensitivity settings, including setting 7+:
+Sensitivity analysis: the nine sensitivity settings:
 
 ```bash
 uv run --locked python scripts/run_analysis.py sensitivity --repetitions 100 --output io/sim_results/sensitivity
@@ -185,10 +146,11 @@ uv run --locked python scripts/run_analysis.py resampling --repetitions 500 --ou
 ```
 
 To run a subset, add `--settings 2 5` to simulation/sensitivity or `--datasets echo blood_gas` to
-resampling. Each option accepts one or more space-separated values:
+resampling. Each option accepts one or more space-separated values.
 
 
-**`FileNotFoundError` for a TabPFN checkpoint during a parallel run** First run one repetition with a single worker to download and verify the models:
+**`FileNotFoundError` for a TabPFN checkpoint during a parallel run** 
+First run one repetition with a single worker to download and verify the models:
 
 ```bash
 uv run --locked python scripts/run_analysis.py simulation --settings 1 --repetitions 1 --jobs 1 --output io/sim_results/worker_download
@@ -197,7 +159,7 @@ uv run --locked python scripts/run_analysis.py simulation --settings 1 --repetit
 After it succeeds, retry.
 
 
-Main setting IDs are `1` through `8`; sensitivity also accepts `7+`. Dataset
+Main and sensitivity setting IDs are `1` through `8` also accepts `7+`. Dataset
 names are `echo`, `glucose`, `blood_gas`, `sepsis`, `mimic_iv_ed`, `nwicu`,
 `eicu`, and `inspire`.
 
@@ -229,11 +191,8 @@ produced. Both `gain_AUC.png` and `gain_Brier.png` are saved in `plots/`.
 ## Files
 
 - `src/medfm/`: data loading, settings, model runners, analysis, and reporting.
-- `quadro`: installed from <https://github.com/ghorbani-alireza/QUADRO>; the QUADRO classifier is no longer vendored in this repository.
-- `vendor/`: the four renamed TabPFN source copies.
 - `scripts/`: main function to run analysis and get reports.
 - `notebooks/run_analysis.ipynb`: model checks, pilot, and reports from saved results.
-- `io/`: datasets and saved results; after calling the `report` function (described above), each results directory holds its own `tables/` and `plots/`.
 
 ## Licenses
 
