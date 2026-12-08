@@ -416,7 +416,7 @@ def run_qda(X_train, X_test, y_train, y_test, X_train_sub, y_train_sub, X_val, y
     from sklearn.discriminant_analysis import QuadraticDiscriminantAnalysis
     qda = QuadraticDiscriminantAnalysis()
     # Positive regularization also covers singular class covariance estimates.
-    param_grid = {'reg_param': [0.01, 0.05, 0.1, 0.2, 0.5, 1.0]}
+    param_grid = {'reg_param': np.logspace(-4, 4, 10)}
     grid_search = GridSearchCV(
         qda,
         param_grid,
