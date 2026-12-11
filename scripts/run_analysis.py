@@ -256,23 +256,9 @@ def main(argv=None):
             prevalence = float(np.mean(np.asarray(y)))
             sample_sizes = prevalence_sample_sizes(y)
             name = f'realdata_{dataset}'
-            # These datasets have many features or hundreds of thousands of rows
-            # and the foundation models dominate their runtime. Keep only the two
-            # strongest representatives; the other case studies still run every
-            # foundation model.
-            capped_datasets = {
-                'case_study_3_blood_gas_oximetry',
-                'case_study_4_sepsis',
-                'case_study_6_nwicu',
-                'case_study_7_eicu',
-            }
-            foundation_models = (
-                ['TabPFN_v35', 'TabICL-V2']
-                if dataset_key in capped_datasets else None
-            )
             errors = evaluate_on_real_data(
                 X, y, sample_sizes, groups=groups, iter=args.repetitions, g_seed=seed,
-                n_jobs=args.jobs, include_exaone=False, foundation_models=foundation_models,
+                n_jobs=args.jobs, include_exaone=False,
                 progress_label=f"{dataset_key.replace('_', ' ').capitalize()} resampling iterations",
                 warnings_file=output / 'warnings' / f'{name}.warnings.json',
             )
@@ -281,7 +267,6 @@ def main(argv=None):
                 'prevalence': prevalence,
                 'g_seed': seed, 'n_features': int(X.shape[1]), 'n_samples': int(X.shape[0]),
                 'include_exaone': False, 'execution': 'parallel',
-                'foundation_models': foundation_models if foundation_models else 'all',
                 'workers': args.jobs, 'threads_per_worker': 1,
             })
     print(f'Results saved in {output}')
