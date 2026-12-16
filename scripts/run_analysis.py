@@ -44,7 +44,6 @@ def main(argv=None):
     parser.add_argument('--results', type=Path, help='Saved result directory to report')
     parser.add_argument('--baseline', type=Path, help='Baseline results for the sensitivity sample-size change table')
     parser.add_argument('--no-bayes-auc', action='store_true', help='Hide the Bayes AUC line in reports')
-    parser.add_argument('--no-bayes-roc', action='store_true', help='Hide the Bayes ROC curve in reports')
     parser.add_argument('--jobs', type=int, default=10, help='Worker processes for sensitivity/resampling (default: 10)')
     parser.add_argument('--settings', nargs='+', metavar='ID',
                         help='Setting IDs (pilot default: 2; simulation/sensitivity default: all)')
@@ -123,9 +122,8 @@ def main(argv=None):
     # Report existing results without loading data or fitting models.
     if args.analysis == 'report':
         from medfm.plot_functions import (
-            plot_effect_forest,
+            plot_effect_forest_combined,
             plot_gain_heatmap,
-            plot_roc_curves_grid,
             plot_runtime_barplot_simple,
             plot_violin_pair_grid,
         )
@@ -155,11 +153,11 @@ def main(argv=None):
                 parser.error('baseline and sensitivity directories have no matching settings')
         results = load_fixed(files)
         labels = read_labels({name: str(path) for name, path in files.items()})
-        bayes = read_bayes_auc(files) if not (args.no_bayes_auc and args.no_bayes_roc) else {}
+        bayes = read_bayes_auc(files) if not args.no_bayes_auc else {}
         names = list(results)
         # Tables keep their existing coverage: every foundation model for
         # real-data reports, the paper's two-model comparison for simulations.
-        # Forests highlight TabPFN 3.5 and TabICL v2 against the best tree,
+        # Forests highlight TabPFN 3.5 and TabICL V2 against the best tree,
         # except for pilot reports, which keep the previous top-two behaviour.
         is_real_data = any(str(name).startswith('realdata_') for name in files)
         is_pilot = any('pilot' in str(name).lower() for name in files)
@@ -201,20 +199,22 @@ def main(argv=None):
         for old_name in ('auc_violin*.png', 'brier_violin*.png'):
             for old_path in plot_dir.glob(old_name):
                 old_path.unlink()
-        plot_roc_curves_grid(results, names, labels=labels, dir=plots, save_path='roc.png', bayes_auc=bayes, show_bayes_roc=not args.no_bayes_roc)
+        # ROC curves are only drawn in the notebook (pilot study); remove old
+        # report copies so the plots folder matches what reports produce.
+        for old_path in plot_dir.glob('roc*.png'):
+            old_path.unlink()
         plot_runtime_barplot_simple(results, names, labels=labels, dir=plots,
                                     save_path='runtime.png', table=True)
         if plot_effect is not None:
-            plot_effect_forest(plot_effect.data, effect_samples=plot_effect_samples,
-                               labels=labels, dir=plots, save_path='forest.png',
-                               n_foundation=forest_n_foundation,
-                               foundation_methods=forest_methods)
-            from medfm.plot_functions import plot_effect_forest_combined
             plot_effect_forest_combined(plot_effect.data, metrics=('AUC', 'Brier'),
                                         effect_samples=plot_effect_samples,
                                         labels=labels, dir=plots, save_path='forest_combined.png',
                                         n_foundation=forest_n_foundation,
                                         foundation_methods=forest_methods)
+            # The combined forest replaces the old single-metric forests.
+            for old_path in plot_dir.glob('forest_*.png'):
+                if old_path.name != 'forest_combined.png':
+                    old_path.unlink()
         if gain is not None:
             base_rows = training_rows(next(iter(baseline_files.values())))
             sens_rows = training_rows(next(iter(sensitivity_files.values())))

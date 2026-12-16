@@ -1,6 +1,7 @@
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch, Rectangle
+from matplotlib.legend_handler import HandlerBase
+from matplotlib.patches import Patch, Polygon, Rectangle
 from matplotlib.transforms import blended_transform_factory
 from pathlib import Path
 import numpy as np
@@ -36,6 +37,15 @@ GROUPS = [
     (GROUP_LABELS['tree'], TREE_METHODS, '#f3faf2', '#3F6B3A'),
     (GROUP_LABELS['foundation'], FOUNDATION_METHODS, '#f3f7fb', '#1B5E9A'),
 ]
+
+# Family tree drawn under the gain heatmap: models join a sub-family branch,
+# sub-families join the group branch. Missing models are dropped and a branch
+# left with one member collapses into that member.
+GAIN_TREE = {
+    GROUP_LABELS['baseline']: [['L-SLR', 'SLR'], ['QDA', 'Quadro']],
+    GROUP_LABELS['tree']: ['RandomForest', ['XGBoost', 'CatBoost']],
+    GROUP_LABELS['foundation']: [TABPFN_METHODS, 'EXAONE', ['TabICL-V1', 'TabICL-V2']],
+}
 
 COLOR_SCHEME = {
     'L-SLR':        '#D27C20',
@@ -78,7 +88,7 @@ LINE_STYLES = {
 # Only display labels change; saved result column names stay the same.
 DISPLAY_NAMES = {
     'Quadro': 'QUADRO',
-    'TabICL-V1': 'TabICL v1', 'TabICL-V2': 'TabICL v2',
+    'TabICL-V1': 'TabICL V1', 'TabICL-V2': 'TabICL V2',
     'TabPFN_v25': 'TabPFN 2.5', 'TabPFN_v26': 'TabPFN 2.6',
     'TabPFN_v3': 'TabPFN 3', 'TabPFN_v35': 'TabPFN 3.5',
 }
@@ -510,7 +520,8 @@ def plot_boxplots_grid(errors_dict, settings_to_show, metric='ClassError', label
 def _draw_violin_panel(ax, df, metric, setting, labels=None, *, bayes_auc=None,
                        show_bayes_auc=True, group_frames=False,
                        panel_title=None, title_fontsize=32, title_pad=None,
-                       legend_loc='lower right', n_text=None):
+                       legend_loc='lower right', n_text=None,
+                       tick_fontsize=21, label_fontsize=25):
     """Draw the current violin/box style on one axes; return False if empty."""
     data_to_plot, colors, shown_methods = [], [], []
     for model in METHOD_ORDER:
@@ -563,9 +574,9 @@ def _draw_violin_panel(ax, df, metric, setting, labels=None, *, bayes_auc=None,
 
     ax.set_xticks(positions)
     ax.set_xticklabels([DISPLAY_NAMES.get(model, model) for model in shown_methods],
-                       rotation=40, ha='right', fontsize=21)
-    ax.tick_params(axis='y', labelsize=21)
-    ax.set_ylabel(metric, fontsize=25)
+                       rotation=40, ha='right', fontsize=tick_fontsize)
+    ax.tick_params(axis='y', labelsize=tick_fontsize)
+    ax.set_ylabel(metric, fontsize=label_fontsize)
     if panel_title is None:
         panel_title = f'{metric} for {_title_without_n(setting, labels)}'
     if title_pad is None:
@@ -641,7 +652,7 @@ def plot_violin_pair_grid(errors_dict, settings_to_show,
         # its panel extra width only there.
         width_ratios = [1, 1.4] if is_real else [1, 1]
         fig, axes = plt.subplots(
-            1, 2, figsize=figsize or (20.0 if is_real else 18.0, 7.5),
+            1, 2, figsize=figsize or (20.0 if is_real else 18.0, 10.0),
             gridspec_kw={'width_ratios': width_ratios},
         )
         df = errors_dict[setting]
@@ -649,13 +660,13 @@ def plot_violin_pair_grid(errors_dict, settings_to_show,
             axes[0], df, auc_metric, setting, labels, bayes_auc=bayes_auc,
             show_bayes_auc=show_bayes_auc, group_frames=group_frames,
             panel_title=str(auc_metric), title_fontsize=26, title_pad=6,
-            legend_loc='lower right',
+            legend_loc='lower right', tick_fontsize=18, label_fontsize=22,
         )
         drawn_brier = _draw_violin_panel(
             axes[1], df, brier_metric, setting, labels, bayes_auc=None,
             show_bayes_auc=False, group_frames=group_frames,
             panel_title=str(brier_metric), title_fontsize=26, title_pad=6,
-            legend_loc='upper right',
+            legend_loc='upper right', tick_fontsize=18, label_fontsize=22,
         )
         if not (drawn_auc and drawn_brier):
             plt.close(fig)
@@ -663,8 +674,8 @@ def plot_violin_pair_grid(errors_dict, settings_to_show,
 
         # Keep the overall title close to the subplot titles without stealing
         # vertical space from the violins/boxplots.
-        fig.suptitle(_title_without_n(setting, labels), fontsize=32, y=0.975)
-        fig.tight_layout(rect=[0, 0, 1, 0.93])
+        fig.suptitle(_title_without_n(setting, labels), fontsize=32, y=0.957)
+        fig.tight_layout(rect=[0, 0, 1, 0.93], w_pad=3)
         # Nudge panel titles up so "AUC"/"Brier" sit between the overall title
         # and the group names (drawn just above the axes), without changing plot/layout spacing.
         from matplotlib.transforms import ScaledTranslation
@@ -682,20 +693,21 @@ def plot_violin_pair_grid(errors_dict, settings_to_show,
 # ─────────────────────────────────────────────────────────────────────
 # Each bar is split into the four measured timing phases. Any remaining
 # wall-clock time is not shown as a separate category; the Total row and the
-# label above each bar report the full mean runtime. Use a colour-blind safe
-# palette with a distinct hue per phase; shades of one blue are hard to tell
-# apart once the bars are stacked.
+# label above each bar report the full mean runtime. Phase colours avoid every
+# hue used elsewhere (orange/red baseline, green tree, blue/teal foundation
+# models, and the green-orange-red gain heatmap). The four hues are clearly
+# different from each other so stacked segments stay easy to tell apart.
 TIME_PHASES = [
-    ('SetupTime', 'Setup', '#56B4E9'),
-    ('TuneTime', 'Tune', '#E69F00'),
-    ('FitTime', 'Fit', '#009E73'),
-    ('PredictTime', 'Predict', '#CC79A7'),
+    ('SetupTime', 'Setup', '#B0B0B0'),      # light grey
+    ('TuneTime', 'Tune', '#E3B505'),        # mustard yellow
+    ('FitTime', 'Fit', '#2F2F2F'),          # charcoal
+    ('PredictTime', 'Predict', '#D45D9E'),  # pink
 ]
 _TIME_KEYS = ['SetupTime', 'TuneTime', 'FitTime', 'PredictTime']
 
 
 def plot_runtime_barplot_simple(errors_dict, settings_to_show, labels=None,
-                                dir=None, figsize=(12, 7), save_path=None,
+                                dir=None, figsize=(16, 9), save_path=None,
                                 table=True):
     """Stack each model's mean runtime into setup, tune, fit, and predict.
 
@@ -724,7 +736,7 @@ def plot_runtime_barplot_simple(errors_dict, settings_to_show, labels=None,
 
     if table:
         fig, (ax, ax_table) = plt.subplots(
-            2, 1, figsize=(figsize[0], figsize[1] + 2.2),
+            2, 1, figsize=(figsize[0], figsize[1] + 3.0),
             gridspec_kw={'height_ratios': [3, 2]},
         )
     else:
@@ -748,14 +760,15 @@ def plot_runtime_barplot_simple(errors_dict, settings_to_show, labels=None,
 
     for i, total in enumerate(totals):
         ax.text(x[i], total, f'{total:.0f}s', ha='center', va='bottom',
-                fontsize=10, fontweight='bold')
+                fontsize=15, fontweight='bold')
 
     ax.set_xticks(x)
     ax.set_xticklabels([DISPLAY_NAMES.get(m, m) for m in methods],
-                       rotation=25, ha='right', fontsize=11)
-    ax.set_ylabel('Average runtime (seconds)', fontsize=13)
+                       rotation=25, ha='right', rotation_mode='anchor', fontsize=17)
+    ax.tick_params(axis='y', labelsize=16)
+    ax.set_ylabel('Average runtime (seconds)', fontsize=20)
     ax.set_title('Average runtime over all settings per method per phase',
-                 fontsize=14, pad=30)
+                 fontsize=26, pad=50)
     ax.margins(y=0.18)
     # Leave explicit headroom above the tallest bar so its total-seconds label
     # stays inside the axes; ax.margins() alone is ignored after the bars are
@@ -763,7 +776,7 @@ def plot_runtime_barplot_simple(errors_dict, settings_to_show, labels=None,
     y_top = max(float(np.max(totals)), 1.0)
     ax.set_ylim(0.0, y_top * 1.18)
     ax.grid(axis='y', alpha=0.3, color='#b0b0b0')
-    ax.legend(title='Phase', loc='upper right', fontsize=10, title_fontsize=10,
+    ax.legend(title='Phase', loc='upper right', fontsize=15, title_fontsize=16,
               frameon=True, framealpha=1)
 
     if ax_table is not None:
@@ -785,12 +798,16 @@ def plot_runtime_barplot_simple(errors_dict, settings_to_show, labels=None,
             else:
                 # Total has no phase colour; leave the row unshaded.
                 row_color = 'black'
+            # Row names use a darker shade of the phase colour so pale phases
+            # (e.g. Tune) stay readable on white.
+            from matplotlib.colors import to_rgb
+            text_color = tuple(0.65 * c for c in to_rgb(row_color))
             ax_table.text(-0.01, row, label, transform=label_transform,
-                          ha='right', va='center', fontsize=9, fontweight='bold',
-                          color=row_color)
+                          ha='right', va='center', fontsize=16, fontweight='bold',
+                          color=text_color)
             for xi, value in zip(x, values):
                 ax_table.text(xi, row, f'{value:.1f}', ha='center', va='center',
-                              fontsize=9)
+                              fontsize=17)
         for row in range(len(rows) + 1):
             ax_table.axhline(row - 0.5, color='#cccccc', linewidth=0.7, zorder=1)
 
@@ -902,43 +919,10 @@ def _half_violin_side(method, index=0):
     return 'low' if index % 2 == 0 else 'high'
 
 
-def plot_effect_forest(effect_frame, metrics=('AUC', 'Brier'), labels=None,
-                       dir=None, figsize=None, save_path=None, effect_samples=None,
-                       n_foundation=2, foundation_methods=None):
-    """Compare top foundation models with the best tree, one plot per metric.
-
-    ``n_foundation`` controls how many top-performing foundation models (ranked
-    per setting/metric) are compared against the single best tree: ``2`` (default)
-    shows the best two, ``3`` the top three, and ``0`` shows every available
-    foundation model. To build effect data for a custom count, pass
-    ``n_foundation`` to ``build_effect_table`` / ``build_effect_samples`` and
-    provide the results here. A pre-built ``effect_frame`` with a
-    ``Foundation rank`` column is also limited to the top ``n_foundation`` rows,
-    so a table that keeps every model can be plotted as a two-model comparison.
-    Pass ``foundation_methods`` to compare a fixed set of models instead (for
-    example, ``('TabPFN_v35', 'TabICL-V2')``). For convenience,
-    ``effect_frame`` may also be an ``errors_dict`` mapping setting IDs to
-    result DataFrames; the table and paired samples are then built automatically
-    for ``n_foundation`` or ``foundation_methods``.
-
-    When paired samples are available, each comparison is drawn as an upward
-    half violin of foundation-minus-tree differences with a black line at the
-    mean. If samples are unavailable, a mean/SD errorbar view is used. The left
-    axis names each setting; the right axis has one labelled row per selected
-    foundation comparison and names the best tree method for that setting.
-    If different settings select different top models, only that setting's
-    selected models get rows, so no empty rows are added. Each method uses the
-    same colour as in the violin/box plots. The legend only identifies the mean
-    paired effect. A dashed line at 0 marks no difference. Simulation settings
-    are labelled ``Setting 1`` ... ``Setting 8`` on the left axis, with
-    ``Setting 7+`` directly after ``Setting 7`` in sensitivity reports. Main
-    and sensitivity runs are both labelled as simulations; the training sample
-    size in the title separates them.
-
-    With several metrics, ``save_path`` gets the metric name added before the
-    suffix (``forest.png`` -> ``forest_AUC.png``).
-    """
-    # Convenience: build effect table/samples directly from results.
+def _effect_inputs(effect_frame, metrics, effect_samples, n_foundation, foundation_methods):
+    """Normalise forest inputs: build effect data from results when given a dict."""
+    if isinstance(metrics, str):
+        metrics = [metrics]
     if isinstance(effect_frame, dict) and not hasattr(effect_frame, 'xs'):
         errors_dict = effect_frame
         try:
@@ -947,455 +931,324 @@ def plot_effect_forest(effect_frame, metrics=('AUC', 'Brier'), labels=None,
         except ImportError:
             from medfm.table_functions import build_effect_table as _build_effect_table
             from medfm.table_functions import build_effect_samples as _build_effect_samples
-        if isinstance(metrics, str):
-            metrics = [metrics]
         effect_obj = _build_effect_table(
             errors_dict, metrics=metrics, filename=None,
             n_foundation=n_foundation, foundation_methods=foundation_methods,
         )
         if effect_obj is None:
-            return
+            return None, metrics, None
         effect_samples = _build_effect_samples(
             errors_dict, metrics=metrics, n_foundation=n_foundation,
             foundation_methods=foundation_methods,
         )
         effect_frame = getattr(effect_obj, 'data', effect_obj)
-
     if effect_frame is None or getattr(effect_frame, 'empty', True):
-        return
+        return None, metrics, None
     # Accept a Styler from build_effect_table as well as a raw DataFrame.
     effect_frame = getattr(effect_frame, 'data', effect_frame)
-    if isinstance(metrics, str):
-        metrics = [metrics]
-    base = Path(save_path) if save_path else None
+    return effect_frame, metrics, effect_samples
 
-    for metric in metrics:
-        try:
-            frame = effect_frame.xs(metric, level='Metric')
-        except KeyError:
+
+def _forest_panel_data(effect_frame, metric, effect_samples, n_foundation,
+                       foundation_methods, labels):
+    """Collect everything needed to draw one metric's forest panel, or None."""
+    try:
+        frame = effect_frame.xs(metric, level='Metric')
+    except KeyError:
+        return None
+    if frame.empty:
+        return None
+
+    work = frame.copy()
+    if 'Foundation rank' not in work.columns:
+        work['Foundation rank'] = work.groupby(level=0).cumcount() + 1
+    # A pre-built effect frame may cover every foundation model (for
+    # example, a saved table). Limit the plot itself to the requested
+    # methods without changing the table that was passed in.
+    if foundation_methods is not None:
+        wanted = {str(method) for method in foundation_methods}
+        work = work[work['Foundation method'].astype(str).isin(wanted)]
+    elif n_foundation:
+        ranks = pd.to_numeric(work['Foundation rank'], errors='coerce')
+        work = work[ranks <= n_foundation]
+    settings = sorted(set(work.index), key=_setting_order_key)
+
+    records = []
+    for setting, row in work.iterrows():
+        effect = pd.to_numeric(row.get('Mean effect'), errors='coerce')
+        if not np.isfinite(effect):
             continue
-        if frame.empty:
-            continue
+        sd = pd.to_numeric(row.get('SD effect'), errors='coerce')
+        rank = pd.to_numeric(row['Foundation rank'], errors='coerce')
+        records.append({
+            'setting': setting,
+            'method': str(row['Foundation method']),
+            'tree': str(row.get('Tree method', '')),
+            'rank': int(rank) if np.isfinite(rank) else 0,
+            'effect': float(effect),
+            'sd': float(sd) if np.isfinite(sd) else 0.0,
+        })
+    if not records:
+        return None
 
-        work = frame.copy()
-        if 'Foundation rank' not in work.columns:
-            work['Foundation rank'] = work.groupby(level=0).cumcount() + 1
-        # A pre-built effect frame may cover every foundation model (for
-        # example, a saved table). Limit the plot itself to the requested
-        # methods without changing the table that was passed in.
-        if foundation_methods is not None:
-            wanted = {str(method) for method in foundation_methods}
-            work = work[work['Foundation method'].astype(str).isin(wanted)]
-        elif n_foundation:
-            ranks = pd.to_numeric(work['Foundation rank'], errors='coerce')
-            work = work[ranks <= n_foundation]
-        settings = sorted(set(work.index), key=_setting_order_key)
+    # Each setting can have a different best tree and different top
+    # foundation models. Keep only the methods actually selected in that
+    # setting, but order them like the violin/box plots.
+    def _ordered_methods(names):
+        ordered = [m for m in FOUNDATION_METHODS if m in names]
+        ordered.extend(sorted(set(names).difference(ordered)))
+        return ordered
 
-        records = []
-        for setting, row in work.iterrows():
-            effect = pd.to_numeric(row.get('Mean effect'), errors='coerce')
-            if not np.isfinite(effect):
-                continue
-            sd = pd.to_numeric(row.get('SD effect'), errors='coerce')
-            rank = pd.to_numeric(row['Foundation rank'], errors='coerce')
-            records.append({
-                'setting': setting,
-                'method': str(row['Foundation method']),
-                'tree': str(row.get('Tree method', '')),
-                'rank': int(rank) if np.isfinite(rank) else 0,
-                'effect': float(effect),
-                'sd': float(sd) if np.isfinite(sd) else 0.0,
-            })
-        if not records:
-            continue
+    methods_by_setting = {}
+    for record in records:
+        methods_by_setting.setdefault(record['setting'], set()).add(record['method'])
+    methods_by_setting = {
+        setting: _ordered_methods(names)
+        for setting, names in methods_by_setting.items()
+    }
+    settings = [setting for setting in settings if setting in methods_by_setting]
+    present = {m for names in methods_by_setting.values() for m in names}
+    methods = _ordered_methods(present)
+    color_index = {
+        method: (FOUNDATION_METHODS.index(method)
+                 if method in FOUNDATION_METHODS else len(FOUNDATION_METHODS) + index)
+        for index, method in enumerate(methods)
+    }
+    selected_pairs = list(dict.fromkeys(
+        (record['setting'], record['method']) for record in records
+    ))
 
-        # Each setting can have a different best tree and different top
-        # foundation models. Keep only the methods actually selected in that
-        # setting, but order them like the violin/box plots.
-        def _ordered_methods(names):
-            ordered = [m for m in FOUNDATION_METHODS if m in names]
-            ordered.extend(sorted(set(names).difference(ordered)))
-            return ordered
+    # Collect paired differences; a partial set falls back to mean/SD view.
+    sample_values = {}
+    candidate = effect_samples
+    if (candidate is not None and not getattr(candidate, 'empty', True)
+            and {'Setting', 'Foundation method', 'Effect'}.issubset(candidate.columns)):
+        if 'Metric' in candidate.columns:
+            candidate = candidate[candidate['Metric'] == metric]
+        for setting, method in selected_pairs:
+            values = candidate.loc[
+                (candidate['Setting'] == setting)
+                & (candidate['Foundation method'] == method), 'Effect'
+            ]
+            values = pd.to_numeric(values, errors='coerce')
+            values = values.replace([np.inf, -np.inf], np.nan).dropna()
+            if len(values) >= 2:
+                sample_values[(setting, method)] = values.to_numpy()
 
-        methods_by_setting = {}
-        for record in records:
-            methods_by_setting.setdefault(record['setting'], set()).add(record['method'])
-        methods_by_setting = {
-            setting: _ordered_methods(names)
-            for setting, names in methods_by_setting.items()
-        }
-        settings = [setting for setting in settings if setting in methods_by_setting]
-        present = {m for names in methods_by_setting.values() for m in names}
-        methods = _ordered_methods(present)
-        color_index = {
-            method: (FOUNDATION_METHODS.index(method)
-                     if method in FOUNDATION_METHODS else len(FOUNDATION_METHODS) + index)
-            for index, method in enumerate(methods)
-        }
-        selected_pairs = list(dict.fromkeys(
-            (record['setting'], record['method']) for record in records
-        ))
+    # One row per selected (setting, foundation model) pair. The left axis
+    # groups rows by setting; the right axis names each pair and its tree.
+    best_tree = {}
+    for record in records:
+        if record['tree']:
+            best_tree.setdefault(record['setting'], record['tree'])
 
-        # Collect paired differences; a partial set falls back to mean/SD view.
-        sample_values = {}
-        candidate = effect_samples
-        if (candidate is not None and not getattr(candidate, 'empty', True)
-                and {'Setting', 'Foundation method', 'Effect'}.issubset(candidate.columns)):
-            if 'Metric' in candidate.columns:
-                candidate = candidate[candidate['Metric'] == metric]
-            for setting, method in selected_pairs:
-                values = candidate.loc[
-                    (candidate['Setting'] == setting)
-                    & (candidate['Foundation method'] == method), 'Effect'
-                ]
-                values = pd.to_numeric(values, errors='coerce')
-                values = values.replace([np.inf, -np.inf], np.nan).dropna()
-                if len(values) >= 2:
-                    sample_values[(setting, method)] = values.to_numpy()
-        use_violins = len(sample_values) == len(selected_pairs)
+    row_positions, row_labels, left_ticks, left_labels = [], [], [], []
+    row_index = {}
+    position = 0
+    for setting in settings:
+        start = position
+        tree_name = best_tree.get(setting, 'best tree ensemble')
+        tree_display = DISPLAY_NAMES.get(tree_name, tree_name)
+        for method in methods_by_setting[setting]:
+            row_index[(setting, method)] = position
+            row_positions.append(position)
+            row_labels.append(tree_display)
+            position += 1
+        left_ticks.append((start + position - 1) / 2)
+        left_labels.append(_short_forest_label(setting, labels))
 
-        # One row per selected (setting, foundation model) pair. The left axis
-        # groups rows by setting; the right axis names each pair and its tree.
-        best_tree = {}
-        for record in records:
-            if record['tree']:
-                best_tree.setdefault(record['setting'], record['tree'])
-
-        row_positions, row_labels, left_ticks, left_labels = [], [], [], []
-        row_index = {}
-        position = 0
-        for setting in settings:
-            start = position
-            tree_name = best_tree.get(setting, 'best tree ensemble')
-            tree_display = DISPLAY_NAMES.get(tree_name, tree_name)
-            for method in methods_by_setting[setting]:
-                row_index[(setting, method)] = position
-                row_positions.append(position)
-                row_labels.append(tree_display)
-                position += 1
-            left_ticks.append((start + position - 1) / 2)
-            left_labels.append(_short_forest_label(setting, labels))
-
-        fig_h = figsize[1] if figsize else max(3.0, 0.48 * len(row_positions) + 1.8)
-        fig_w = figsize[0] if figsize else 11
-        fig, ax = plt.subplots(figsize=(fig_w, fig_h))
-        ax.axvline(0.0, color='black', linestyle='--', linewidth=1.2, zorder=1)
-
-        if use_violins:
-            for setting, method in selected_pairs:
-                color = _forest_color(method, color_index[method])
-                parts = ax.violinplot(
-                    [sample_values[(setting, method)]],
-                    positions=[row_index[(setting, method)]],
-                    orientation='horizontal', side='low', widths=0.75, points=100,
-                    showmeans=True, showmedians=False, showextrema=False,
-                )
-                body = parts['bodies'][0]
-                body.set_facecolor(color)
-                body.set_edgecolor(color)
-                body.set_alpha(0.75)
-                body.set_zorder(2)
-                parts['cmeans'].set_color('black')
-                parts['cmeans'].set_linewidth(2.0)
-                parts['cmeans'].set_zorder(4)
-        else:
-            for record in records:
-                color = _forest_color(record['method'], color_index[record['method']])
-                ax.errorbar(
-                    [record['effect']],
-                    [row_index[(record['setting'], record['method'])]],
-                    xerr=[record['sd']], fmt='o', color=color, ecolor=color,
-                    elinewidth=1.4, capsize=4, markersize=7, markeredgecolor='black',
-                    markeredgewidth=0.8, zorder=3,
-                )
-
-        # Legend identifies compared foundation models and the mean marker.
-        legend_handles = []
-        for method in methods:
-            legend_handles.append(Line2D(
-                [0], [0], color=_forest_color(method, color_index[method]),
-                linewidth=4, label=f'{DISPLAY_NAMES.get(method, method)} vs',
-            ))
-        legend_handles.append(Line2D(
-            [0], [0], color='black', linewidth=2.0 if use_violins else 1.4,
-            marker='o' if not use_violins else None, markersize=7 if not use_violins else 6,
-            label='Mean paired effect',
-        ))
-
-        ax.set_yticks(left_ticks)
-        ax.set_yticklabels(left_labels, fontsize=18)
-        ax2 = ax.twinx()
-        ax2.set_ylim(ax.get_ylim())
-        ax2.set_yticks(row_positions)
-        ax2.set_yticklabels(row_labels, fontsize=16)
-        ax2.set_ylabel('Best Tree Ensemble', fontsize=20)
-        ax2.margins(y=0.08)
-        is_real = all(_setting_number(setting) is None for setting in settings)
-        # Only simulations move n_train into a legend; real-data forests keep
-        # their two existing legend positions.
-        n_text = '' if is_real else _train_n_text(settings, labels)
-        ax.set_xlabel(f'{metric} (foundation - best tree ensemble)', fontsize=20)
-        title = _capitalize_words(
-            f'{metric} - foundation vs. best tree ensemble per iteration')
-        ax.set_title(title, fontsize=24, pad=12)
-        ax.grid(axis='x', alpha=0.3)
-        ax.margins(x=0.25, y=0.08)
-        ax.invert_yaxis()
-        ax2.set_ylim(ax.get_ylim())
-        # Real-data Brier/AUC effects have long tails near the top; keep the
-        # legend low so it does not cover them. AUC goes right and Brier left
-        # so the two metrics remain visually distinct across reports.
-        if is_real:
-            legend_loc = {'AUC': 'lower right', 'BRIER': 'lower left'}.get(
-                metric.upper(), 'lower right')
-        else:
-            legend_loc = {'AUC': 'upper right', 'BRIER': 'upper left'}.get(
-                metric.upper(), 'best')
-        main_legend = ax2.legend(handles=legend_handles, loc=legend_loc,
-                                 fontsize=16, frameon=True, framealpha=1)
-        if n_text:
-            # Keep the model legend, then put n_train in the opposite corner.
-            ax2.add_artist(main_legend)
-            opposite_loc = {
-                'upper right': 'lower right',
-                'upper left': 'lower left',
-                'lower right': 'upper right',
-                'lower left': 'upper left',
-                'best': 'lower right',
-            }.get(legend_loc, 'lower right')
-            _note_legend(ax2, n_text, opposite_loc, 16)
-
-        fig.tight_layout()
-
-        name = base
-        if base is not None:
-            name = f"{base.stem}_{metric}{base.suffix}"
-        _save_figure(fig, dir, name)
-        if plt.get_backend().lower() != 'agg':
-            plt.show()
-        if save_path is not None:
-            plt.close(fig)
+    return {
+        'metric': metric, 'records': records, 'settings': settings,
+        'methods': methods, 'color_index': color_index,
+        'selected_pairs': selected_pairs, 'sample_values': sample_values,
+        'use_violins': len(sample_values) == len(selected_pairs),
+        'row_index': row_index, 'row_positions': row_positions,
+        'row_labels': row_labels, 'left_ticks': left_ticks,
+        'left_labels': left_labels,
+    }
 
 
-def plot_effect_forest_combined(effect_frame, metrics=('Brier', 'AUC'), labels=None,
+def _forest_xlim(panel):
+    """x-range for one forest panel: the plotted values plus the zero line.
+
+    Only a small pad is added on each side, so the distributions fill the
+    panel without extra white space. Zero stays in range so the
+    no-difference line is always visible.
+    """
+    if panel['use_violins']:
+        values = np.concatenate([np.asarray(v, dtype=float)
+                                 for v in panel['sample_values'].values()])
+    else:
+        values = np.array([r['effect'] + sign * r['sd']
+                           for r in panel['records'] for sign in (-1, 1)])
+    lo = min(0.0, float(np.nanmin(values)))
+    hi = max(0.0, float(np.nanmax(values)))
+    pad = 0.02 * ((hi - lo) or 1.0)
+    return lo - pad, hi + pad
+
+
+def _draw_forest_panel(ax, panel, tree_label_pad=18):
+    """Draw one metric's forest on ``ax`` (legend is added by the caller)."""
+    metric = panel['metric']
+    color_index = panel['color_index']
+    row_index = panel['row_index']
+    ax.axvline(0.0, color='black', linestyle='--', linewidth=1.2, zorder=1)
+
+    if panel['use_violins']:
+        for setting, method in panel['selected_pairs']:
+            color = _forest_color(method, color_index[method])
+            parts = ax.violinplot(
+                [panel['sample_values'][(setting, method)]],
+                positions=[row_index[(setting, method)]],
+                orientation='horizontal', side='low', widths=0.75, points=100,
+                showmeans=True, showmedians=False, showextrema=False,
+            )
+            body = parts['bodies'][0]
+            body.set_facecolor(color)
+            body.set_edgecolor(color)
+            body.set_alpha(0.75)
+            body.set_zorder(2)
+            parts['cmeans'].set_color('black')
+            parts['cmeans'].set_linewidth(2.0)
+            parts['cmeans'].set_zorder(4)
+    else:
+        for record in panel['records']:
+            color = _forest_color(record['method'], color_index[record['method']])
+            ax.errorbar(
+                [record['effect']],
+                [row_index[(record['setting'], record['method'])]],
+                xerr=[record['sd']], fmt='o', color=color, ecolor=color,
+                elinewidth=1.4, capsize=4, markersize=7, markeredgecolor='black',
+                markeredgewidth=0.8, zorder=3,
+            )
+
+    ax.set_yticks(panel['left_ticks'])
+    ax.set_yticklabels(panel['left_labels'], fontsize=15)
+    ax.tick_params(axis='y', labelleft=True)
+    # "best" stays lower case and bold: the difference is to the best tree
+    # ensemble only, not to every tree model.
+    ax.set_xlabel(rf'{metric} (Foundation - $\mathbf{{best}}$ Tree Ensemble)', fontsize=20)
+    ax.set_title(metric, fontsize=24, pad=12)
+    ax.grid(axis='x', alpha=0.3)
+    ax.set_xlim(*_forest_xlim(panel))
+    # Fixed, inverted y-range from the row positions (first row on top). A half
+    # violin (width 0.75) rises at most 0.375 above its row and sits on the
+    # row line, so only small pads are needed. Setting explicit limits keeps
+    # the result the same when the panels share their y-axis.
+    last_row = max(panel['row_positions'])
+    ax.set_ylim(last_row + 0.3, -0.375 - 0.3)
+    ax2 = ax.twinx()
+    ax2.set_ylim(ax.get_ylim())
+    ax2.set_yticks(panel['row_positions'])
+    ax2.set_yticklabels(panel['row_labels'], fontsize=16)
+    ax2.set_ylabel('Best Tree Ensemble', fontsize=20, labelpad=tree_label_pad)
+    return ax2
+
+
+class _HalfViolinLegendHandler(HandlerBase):
+    """Draw a legend key as a filled half-normal curve in the handle's colour."""
+
+    def create_artists(self, legend, orig_handle, xdescent, ydescent,
+                       width, height, fontsize, trans):
+        x = np.linspace(-3.0, 3.0, 61)
+        xs = -xdescent + (x + 3.0) / 6.0 * width
+        ys = -ydescent + np.exp(-0.5 * x ** 2) * height
+        shape = Polygon(np.column_stack([xs, ys]), closed=True,
+                        facecolor=orig_handle.get_facecolor(),
+                        edgecolor=orig_handle.get_edgecolor(),
+                        linewidth=1.0, transform=trans)
+        return [shape]
+
+
+def plot_effect_forest_combined(effect_frame, metrics=('AUC', 'Brier'), labels=None,
                                 dir=None, figsize=None, save_path=None, effect_samples=None,
                                 n_foundation=2, foundation_methods=None):
-    """Paired forest plot with Brier (left) and AUC (right) on shared setting rows.
+    """Forest plot of foundation-minus-best-tree effects, AUC and Brier side by side.
 
-    Adds a combined view without changing the existing per-metric forest plots.
+    ``n_foundation`` controls how many top-performing foundation models (ranked
+    per setting/metric) are compared against the single best tree: ``2``
+    (default) shows the best two and ``0`` every available foundation model.
+    Pass ``foundation_methods`` to compare a fixed set of models instead (for
+    example, ``('TabPFN_v35', 'TabICL-V2')``). ``effect_frame`` may also be an
+    ``errors_dict`` mapping setting IDs to result DataFrames; the effect table
+    and paired samples are then built automatically.
+
+    With paired samples, each comparison is a half violin of per-iteration
+    differences with a black line at the mean; otherwise a mean/SD errorbar is
+    drawn. Each panel names its rows on the left (``Setting 1`` ...
+    ``Setting 8``, ``Setting 7+`` for simulations, ``Case study 1`` ... for
+    real data) and the best tree method for each row on the right. One legend
+    below both panels explains the colours (keys drawn as half-normal curves)
+    and the mean marker; ``n_train`` sits in its own small legend at the
+    bottom right of the AUC panel and the bottom left of the Brier panel. A dashed line
+    at 0 marks no difference.
     """
-    if isinstance(effect_frame, dict) and not hasattr(effect_frame, 'xs'):
-        errors_dict = effect_frame
-        try:
-            from .table_functions import build_effect_table as _build_effect_table
-            from .table_functions import build_effect_samples as _build_effect_samples
-        except ImportError:
-            from medfm.table_functions import build_effect_table as _build_effect_table
-            from medfm.table_functions import build_effect_samples as _build_effect_samples
-        if isinstance(metrics, str):
-            metrics = [metrics]
-        effect_obj = _build_effect_table(
-            errors_dict, metrics=metrics, filename=None,
-            n_foundation=n_foundation, foundation_methods=foundation_methods,
-        )
-        if effect_obj is None:
-            return
-        effect_samples = _build_effect_samples(
-            errors_dict, metrics=metrics, n_foundation=n_foundation,
-            foundation_methods=foundation_methods,
-        )
-        effect_frame = getattr(effect_obj, 'data', effect_obj)
-
-    if effect_frame is None or getattr(effect_frame, 'empty', True):
+    effect_frame, metrics, effect_samples = _effect_inputs(
+        effect_frame, metrics, effect_samples, n_foundation, foundation_methods)
+    if effect_frame is None:
         return
-    effect_frame = getattr(effect_frame, 'data', effect_frame)
-    if isinstance(metrics, str):
-        metrics = [metrics]
-
-    panels = []
-    for metric in metrics:
-        try:
-            frame = effect_frame.xs(metric, level='Metric')
-        except KeyError:
-            continue
-        if frame.empty:
-            continue
-        work = frame.copy()
-        if 'Foundation rank' not in work.columns:
-            work['Foundation rank'] = work.groupby(level=0).cumcount() + 1
-        if foundation_methods is not None:
-            wanted = {str(method) for method in foundation_methods}
-            work = work[work['Foundation method'].astype(str).isin(wanted)]
-        elif n_foundation:
-            ranks = pd.to_numeric(work['Foundation rank'], errors='coerce')
-            work = work[ranks <= n_foundation]
-        settings = sorted(set(work.index), key=_setting_order_key)
-        records = []
-        for setting, row in work.iterrows():
-            effect = pd.to_numeric(row.get('Mean effect'), errors='coerce')
-            if not np.isfinite(effect):
-                continue
-            sd = pd.to_numeric(row.get('SD effect'), errors='coerce')
-            rank = pd.to_numeric(row['Foundation rank'], errors='coerce')
-            records.append({
-                'setting': setting,
-                'method': str(row['Foundation method']),
-                'tree': str(row.get('Tree method', '')),
-                'rank': int(rank) if np.isfinite(rank) else 0,
-                'effect': float(effect),
-                'sd': float(sd) if np.isfinite(sd) else 0.0,
-            })
-        if not records:
-            continue
-
-        def _ordered_methods(names):
-            ordered = [m for m in FOUNDATION_METHODS if m in names]
-            ordered.extend(sorted(set(names).difference(ordered)))
-            return ordered
-
-        methods_by_setting = {}
-        for record in records:
-            methods_by_setting.setdefault(record['setting'], set()).add(record['method'])
-        methods_by_setting = {s: _ordered_methods(names) for s, names in methods_by_setting.items()}
-        settings = [s for s in settings if s in methods_by_setting]
-        present = {m for names in methods_by_setting.values() for m in names}
-        methods = _ordered_methods(present)
-        color_index = {method: (FOUNDATION_METHODS.index(method) if method in FOUNDATION_METHODS else len(FOUNDATION_METHODS) + i)
-                       for i, method in enumerate(methods)}
-        selected_pairs = list(dict.fromkeys((record['setting'], record['method']) for record in records))
-        sample_values = {}
-        candidate = effect_samples
-        if (candidate is not None and not getattr(candidate, 'empty', True)
-                and {'Setting', 'Foundation method', 'Effect'}.issubset(candidate.columns)):
-            candidate_metric = candidate[candidate['Metric'] == metric] if 'Metric' in candidate.columns else candidate
-            for setting, method in selected_pairs:
-                values = candidate_metric.loc[
-                    (candidate_metric['Setting'] == setting)
-                    & (candidate_metric['Foundation method'] == method), 'Effect'
-                ]
-                values = pd.to_numeric(values, errors='coerce')
-                values = values.replace([np.inf, -np.inf], np.nan).dropna()
-                if len(values) >= 2:
-                    sample_values[(setting, method)] = values.to_numpy()
-        panels.append({
-            'metric': metric, 'records': records, 'methods_by_setting': methods_by_setting,
-            'settings': settings, 'color_index': color_index, 'selected_pairs': selected_pairs,
-            'sample_values': sample_values, 'use_violins': len(sample_values) == len(selected_pairs),
-        })
-
+    panels = [
+        panel for panel in (
+            _forest_panel_data(effect_frame, metric, effect_samples,
+                               n_foundation, foundation_methods, labels)
+            for metric in metrics
+        ) if panel is not None
+    ]
     if not panels:
         return
 
-    def build_rows(panel):
-        best_tree = {}
-        for record in panel['records']:
-            if record['tree']:
-                best_tree.setdefault(record['setting'], record['tree'])
-        row_positions, row_labels, left_ticks, left_labels, row_index = [], [], [], [], {}
-        position = 0
-        for setting in panel['settings']:
-            start = position
-            tree_name = best_tree.get(setting, 'best tree ensemble')
-            tree_display = DISPLAY_NAMES.get(tree_name, tree_name)
-            for method in panel['methods_by_setting'][setting]:
-                row_index[(setting, method)] = position
-                row_positions.append(position)
-                row_labels.append(tree_display)
-                position += 1
-            left_ticks.append((start + position - 1) / 2)
-            left_labels.append(_short_forest_label(setting, labels))
-        panel.update({
-            'row_index': row_index, 'row_positions': row_positions, 'row_labels': row_labels,
-            'left_ticks': left_ticks, 'left_labels': left_labels,
-        })
-
+    n_rows = max(len(p['row_positions']) for p in panels)
+    fig_h = figsize[1] if figsize else max(3.0, 0.48 * n_rows + 1.8)
+    fig_w = figsize[0] if figsize else 9.5 * len(panels)
+    fig, axes = plt.subplots(1, len(panels), figsize=(fig_w, fig_h),
+                             sharey=True, squeeze=False)
+    for ax, panel in zip(axes[0], panels):
+        _draw_forest_panel(ax, panel)
+    # One shared legend below both panels: compared models and mean marker.
+    methods, color_index = [], {}
     for panel in panels:
-        build_rows(panel)
-
-    nrows = max(len(p['row_positions']) for p in panels)
-    fig_h = figsize[1] if figsize else max(3.2, 0.52 * nrows + 2.4)
-    fig_w = figsize[0] if figsize else 20
-    fig, axes = plt.subplots(1, len(panels), figsize=(fig_w, fig_h), squeeze=False)
-    axes = axes[0]
-
-    for ax, panel in zip(axes, panels):
-        metric = panel['metric']
-        ax.axvline(0.0, color='black', linestyle='--', linewidth=1.2, zorder=1)
-        if panel['use_violins']:
-            for setting, method in panel['selected_pairs']:
-                color = _forest_color(method, panel['color_index'][method])
-                parts = ax.violinplot(
-                    [panel['sample_values'][(setting, method)]],
-                    positions=[panel['row_index'][(setting, method)]],
-                    orientation='horizontal', side='low', widths=0.75, points=100,
-                    showmeans=True, showmedians=False, showextrema=False,
-                )
-                body = parts['bodies'][0]
-                body.set_facecolor(color)
-                body.set_edgecolor(color)
-                body.set_alpha(0.75)
-                body.set_linewidth(1.8)
-                body.set_zorder(2)
-                parts['cmeans'].set_color('black')
-                parts['cmeans'].set_linewidth(2.2)
-                parts['cmeans'].set_zorder(4)
+        for method in panel['methods']:
+            if method not in color_index:
+                methods.append(method)
+                color_index[method] = panel['color_index'][method]
+    use_violins = all(panel['use_violins'] for panel in panels)
+    handles, handle_map = [], {}
+    for m in methods:
+        label = rf'{DISPLAY_NAMES.get(m, m)} vs $\mathbf{{best}}$ Tree Ensemble'
+        color = _forest_color(m, color_index[m])
+        if use_violins:
+            # Legend key drawn as a small half-normal curve, like the violins.
+            handle = Patch(facecolor=color, edgecolor=color, alpha=0.75, label=label)
+            handle_map[handle] = _HalfViolinLegendHandler()
         else:
-            for record in panel['records']:
-                color = _forest_color(record['method'], panel['color_index'][record['method']])
-                ax.errorbar(
-                    [record['effect']], [panel['row_index'][(record['setting'], record['method'])]],
-                    xerr=[record['sd']], fmt='o', color=color, ecolor=color,
-                    elinewidth=1.8, capsize=4, markersize=8, markeredgecolor='black',
-                    markeredgewidth=0.8, zorder=3,
-                )
+            handle = Line2D([0], [0], color=color, linewidth=4, label=label)
+        handles.append(handle)
+    handles.append(Line2D(
+        [0], [0], color='black', linewidth=2.0 if use_violins else 1.4,
+        marker=None if use_violins else 'o', markersize=7,
+        label='Mean Paired Effect',
+    ))
 
-        legend_handles = []
-        panel_methods = []
-        for names in panel['methods_by_setting'].values():
-            for m in names:
-                if m not in panel_methods:
-                    panel_methods.append(m)
-        for method in panel_methods:
-            legend_handles.append(Line2D(
-                [0], [0], color=_forest_color(method, panel['color_index'].get(method, 0)),
-                linewidth=4, label=f'{DISPLAY_NAMES.get(method, method)} vs'
-            ))
-        legend_handles.append(Line2D(
-            [0], [0], color='black', linewidth=2.2 if panel['use_violins'] else 1.8,
-            marker='o' if not panel['use_violins'] else None, markersize=7 if not panel['use_violins'] else 6,
-            label='Mean paired effect'
-        ))
-        ax.set_yticks(panel['left_ticks'])
-        if metric.upper() == 'AUC' and len(panels) > 1:
-            ax.set_yticklabels([])
-        else:
-            ax.set_yticklabels(panel['left_labels'], fontsize=20)
-        ax2 = ax.twinx()
-        ax2.set_ylim(ax.get_ylim())
-        ax2.set_yticks(panel['row_positions'])
-        ax2.set_yticklabels(panel['row_labels'], fontsize=18)
-        ax2.set_ylabel('')
-        ax2.margins(y=0.08)
-        ax2.text(1.01, 1.0, 'Best tree ensemble', transform=ax2.transAxes,
-                 ha='left', va='bottom', fontsize=18)
-        n_text = _train_n_text(panel['settings'], labels)
-        xlabel = f'{metric} (foundation - best tree ensemble)'
-        if n_text:
-            xlabel += f' for {n_text}'
-        ax.set_xlabel(xlabel, fontsize=22)
-        ax.set_title(metric, fontsize=28, pad=12)
-        ax.grid(axis='x', alpha=0.3)
-        ax.margins(x=0.25, y=0.08)
-        ax.invert_yaxis()
-        ax2.set_ylim(ax.get_ylim())
-        ax.tick_params(axis='x', labelsize=18)
-        legend_loc = {'AUC': 'upper right', 'BRIER': 'upper left'}.get(metric.upper(), 'best')
-        ax2.legend(handles=legend_handles, loc=legend_loc, fontsize=16, frameon=True, framealpha=1)
+    # n_train gets its own small legend inside the panels: bottom right for
+    # AUC, bottom left for Brier (the side away from the distributions).
+    settings = list(dict.fromkeys(s for p in panels for s in p['settings']))
+    n_text = _train_n_text(settings, labels)
+    if n_text:
+        for ax, panel in zip(axes[0], panels):
+            loc = {'AUC': 'lower right', 'BRIER': 'lower left'}.get(
+                panel['metric'].upper(), 'lower right')
+            note = Line2D([0], [0], linestyle='none', marker='', label=n_text)
+            ax.legend(handles=[note], loc=loc, fontsize=16, frameon=True,
+                      framealpha=1, handlelength=0, handletextpad=0,
+                      borderpad=0.45, borderaxespad=0.3)
 
-    title = ('AUC/Brier comparison per iteration - '
-             'Foundation vs tree ensemble models')
-    fig.suptitle(title, fontsize=32, y=0.995)
-    fig.tight_layout()
+    fig.suptitle('Foundation vs. Best Tree Ensemble Per Iteration', fontsize=28)
+    # w_pad leaves a clear gap between the two forest panels.
+    fig.tight_layout(w_pad=6)
+    fig.legend(handles=handles, handler_map=handle_map, loc='upper center',
+               bbox_to_anchor=(0.5, 0.0), ncol=len(handles), fontsize=16,
+               frameon=True, framealpha=1, handlelength=2.6, handleheight=1.2,
+               columnspacing=1.6)
     _save_figure(fig, dir, save_path)
     if plt.get_backend().lower() != 'agg':
         plt.show()
@@ -1494,7 +1347,7 @@ def plot_gain_heatmap(gain_frame, metrics=('AUC', 'Brier'), labels=None,
         total_width = x - gap
 
         fig, ax = plt.subplots(
-            figsize=figsize or (0.78 * total_width + 3.8, 0.78 * len(frame) + 3.4))
+            figsize=figsize or (0.78 * total_width + 4.6, 0.78 * len(frame) + 5.6))
 
         # draw cells
         for left, right, method in x_edges:
@@ -1518,7 +1371,9 @@ def plot_gain_heatmap(gain_frame, metrics=('AUC', 'Brier'), labels=None,
         xticks = [(left + right) / 2 for left, right, _ in x_edges]
         xticklabels = [DISPLAY_NAMES.get(method, method) for _, _, method in x_edges]
         ax.set_xticks(xticks)
-        ax.set_xticklabels(xticklabels, rotation=45, ha='right', fontsize=14)
+        # rotation_mode='anchor' pins the end of each name to its column centre.
+        ax.set_xticklabels(xticklabels, rotation=45, ha='right',
+                           rotation_mode='anchor', fontsize=14)
         ax.set_yticks(np.arange(len(frame)))
         ax.set_yticklabels([_short_forest_label(s, labels) for s in frame.index], fontsize=14)
         ax.tick_params(axis='x', length=0, pad=14)
@@ -1534,45 +1389,121 @@ def plot_gain_heatmap(gain_frame, metrics=('AUC', 'Brier'), labels=None,
         m = re.search(r'\((\d+)\s*(?:→|->|to)\s*(\d+)', str(sensitivity_note))
         if m:
             title = f'Sample size sensitivity ({m.group(1)} to {m.group(2)} training samples) for {metric}'
-        ax.set_title(title, fontsize=22, pad=10)
+        ax.set_title(title, fontsize=22, pad=28)
 
-        fig.tight_layout(rect=[0, 0.24, 0.86, 0.98])
+        fig.tight_layout(rect=[0, 0.34, 0.84, 0.98])
         fig.canvas.draw()  # finalize positions (aspect='equal' can adjust axes)
 
-        # Tree-like group brackets under model names (instead of top header).
+        # Dendrogram under the model names: models join their sub-family
+        # branch, sub-families join the group branch, and the group name sits
+        # under the group root. The tree starts just below the lowest point of
+        # the rotated model names so it never overlaps them.
         x0, y0, width, height = ax.get_position().bounds
-        bracket = fig.add_axes([x0, max(0.01, y0 - 0.24), width, 0.16])
-        bracket.set_xlim(ax.get_xlim())
-        bracket.set_ylim(0, 1)
-        bracket.axis('off')
-        # Shift left by ~2cm to align with model-name starts (user requested 4cm).
-        x_range = ax.get_xlim()[1] - ax.get_xlim()[0]
-        shift = (2.0 / 2.54) * x_range / (fig.get_size_inches()[0] * width)
-        # Keep test-visible group boundary markers (no visible lines requested in plot;
-        # use transparent markers so grouping remains programmatically detectable).
-        for label, left, right, background, border in section_spans:
-            y_top, y_mid = 0.96, 0.58
-            mid = (left + right) / 2 - shift
-            # boundary markers at group edges (transparent)
-            bracket.plot([left - 0.5, left - 0.5], [0, 0], color='#222222', alpha=0.0)
-            bracket.plot([right + 0.5, right + 0.5], [0, 0], color='#222222', alpha=0.0)
-            # stems to each model
-            method_xs = [((l + r) / 2 - shift) for l, r, _m in x_edges if l >= left - 0.01 and r <= right + 1.01]
-            for x in method_xs:
-                bracket.plot([x, x], [y_top, y_mid], color='#444444', linewidth=1.8, clip_on=False)
-            # horizontal connector
-            if method_xs:
-                bracket.plot([method_xs[0], method_xs[-1]], [y_mid, y_mid],
-                             color='#444444', linewidth=1.8, clip_on=False)
-            bracket.text(mid, y_mid - 0.10, label, ha='center', va='top',
-                         fontsize=18, fontweight='bold', color='#222222')
+        renderer = fig.canvas.get_renderer()
+        label_bottom = min(
+            (t.get_window_extent(renderer).transformed(fig.transFigure.inverted()).y0
+             for t in ax.get_xticklabels() if t.get_text()),
+            default=y0,
+        )
+        fig_w = fig.get_size_inches()[0]
+        cm = 1.0 / 2.54 / fig_w  # one centimetre in figure-width fraction
+        tree_height = 0.10
+        tree_top = label_bottom - 0.006
+        tree = fig.add_axes([x0, tree_top - tree_height, width, tree_height])
+        tree.set_xlim(ax.get_xlim())
+        tree.set_ylim(0, 1)
+        tree.axis('off')
 
-        cax = fig.add_axes([x0 + width + 0.030, y0 + 0.12 * height, 0.014, height * 0.76])
+        from matplotlib.patches import PathPatch
+        from matplotlib.path import Path as MplPath
+
+        # Leaves keep the column spacing but are shifted left as one block so
+        # they point at where the slanted model names begin. The shift is the
+        # typical (median) distance from a column centre to its name's start.
+        to_data = ax.transData.inverted()
+        offsets = []
+        name_start_y = {}  # where each name begins, in tree-axes height units
+        tree_bottom = tree_top - tree_height
+        for (l, r, m), text in zip(x_edges, ax.get_xticklabels()):
+            box = text.get_window_extent(renderer)
+            offsets.append((l + r) / 2 - to_data.transform((box.x0, box.y0))[0])
+            fig_y = fig.transFigure.inverted().transform((box.x0, box.y0))[1]
+            name_start_y[m] = (fig_y - tree_bottom) / tree_height
+        shift = float(np.median(offsets)) if offsets else 0.0
+        method_x = {m: (l + r) / 2 - shift for l, r, m in x_edges}
+        # Baseline names are short and differ a lot in length, so each baseline
+        # line is placed from its own name's start, plus the same small nudge
+        # to the right for all of them (the one that suits QUADRO).
+        baseline = set(BASELINE_METHODS)
+        base_offsets = {m: o for (_l, _r, m), o in zip(x_edges, offsets) if m in baseline}
+        if base_offsets:
+            base_shift = float(np.median(list(base_offsets.values())))
+            nudge = base_offsets.get('Quadro', base_shift) - base_shift
+            for l, r, m in x_edges:
+                if m in base_offsets:
+                    method_x[m] = (l + r) / 2 - base_offsets[m] + nudge
+        line_color, line_width = '#444444', 1.8
+        step = 0.38  # vertical distance between branch levels
+
+        def _curve(x1, y1, x2, y2):
+            """Smooth S-shaped branch from a child (top) to its parent (below)."""
+            ym = (y1 + y2) / 2
+            path = MplPath([(x1, y1), (x1, ym), (x2, ym), (x2, y2)],
+                           [MplPath.MOVETO, MplPath.CURVE4, MplPath.CURVE4, MplPath.CURVE4])
+            tree.add_patch(PathPatch(path, facecolor='none', edgecolor=line_color,
+                                     linewidth=line_width, clip_on=False))
+
+        def _prune(node):
+            """Keep only plotted methods; collapse single-child branches."""
+            if isinstance(node, str):
+                return node if node in method_x else None
+            kids = [k for k in (_prune(child) for child in node) if k is not None]
+            if not kids:
+                return None
+            return kids[0] if len(kids) == 1 else kids
+
+        def _height(node):
+            return 0 if isinstance(node, str) else 1 + max(_height(c) for c in node)
+
+        def _draw(node):
+            """Draw ``node``; return (x, y) of the point where its branches meet."""
+            if isinstance(node, str):
+                # Extend the leaf up to just below where its name starts, so
+                # short names are not left far above the tree.
+                y_name = name_start_y.get(node, 1.0) - 0.06
+                if y_name > 1.0:
+                    tree.plot([method_x[node]] * 2, [1.0, y_name], color=line_color,
+                              linewidth=line_width, clip_on=False)
+                return method_x[node], 1.0
+            points = [_draw(child) for child in node]
+            xs = [x for x, _ in points]
+            x_join = (min(xs) + max(xs)) / 2
+            y_join = 1.0 - step * _height(node)
+            for x, y in points:
+                _curve(x, y, x_join, y_join)
+            return x_join, y_join
+
+        for label, _left, _right, _bg, _border in section_spans:
+            node = _prune(GAIN_TREE.get(label, []))
+            if node is None:
+                continue
+            if isinstance(node, str):
+                node = [node]
+            x_root, y_root = _draw(node)
+            # A short stem from the group root down to the group name.
+            y_stem = y_root - 0.12
+            tree.plot([x_root, x_root], [y_root, y_stem], color=line_color,
+                      linewidth=line_width, clip_on=False)
+            tree.text(x_root, y_stem - 0.06, label, ha='center', va='top',
+                      fontsize=18, fontweight='bold', color='#222222')
+
+        # Colour bar close to the heatmap, with just room for its labels.
+        cax = fig.add_axes([x0 + width + 0.045, y0 + 0.12 * height, 0.014, height * 0.76])
         cbar = fig.colorbar(sm, cax=cax)
         cbar.set_ticks([])
-        cbar.ax.text(0.5, 1.03, 'largest gain', ha='center', va='bottom', fontsize=10,
+        cbar.ax.text(0.5, 1.03, 'largest gain', ha='center', va='bottom', fontsize=15,
                      transform=cbar.ax.transAxes)
-        cbar.ax.text(0.5, -0.03, 'least gain', ha='center', va='top', fontsize=10,
+        cbar.ax.text(0.5, -0.03, 'least gain', ha='center', va='top', fontsize=15,
                      transform=cbar.ax.transAxes)
 
         name = base
