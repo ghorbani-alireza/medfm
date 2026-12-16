@@ -127,7 +127,7 @@ def main(argv=None):
             plot_gain_heatmap,
             plot_roc_curves_grid,
             plot_runtime_barplot_simple,
-            plot_violin_grid,
+            plot_violin_pair_grid,
         )
         from medfm.table_functions import (
             METRICS, build_measures_table, build_gain_table,
@@ -192,8 +192,15 @@ def main(argv=None):
                 filename='sample_size_changes.csv', tables_dir=table_dir,
             )
         plots = str(plot_dir) + '/'
-        plot_violin_grid(results, names, labels=labels, metric='AUC', dir=plots, save_path='auc_violin.png', bayes_auc=bayes, show_bayes_auc=not args.no_bayes_auc)
-        plot_violin_grid(results, names, labels=labels, metric='Brier', dir=plots, save_path='brier_violin.png')
+        plot_violin_pair_grid(
+            results, names, labels=labels, dir=plots,
+            save_path='auc_brier_violin.png', bayes_auc=bayes,
+            show_bayes_auc=not args.no_bayes_auc,
+        )
+        # The combined figure replaces the two old single-metric versions.
+        for old_name in ('auc_violin*.png', 'brier_violin*.png'):
+            for old_path in plot_dir.glob(old_name):
+                old_path.unlink()
         plot_roc_curves_grid(results, names, labels=labels, dir=plots, save_path='roc.png', bayes_auc=bayes, show_bayes_roc=not args.no_bayes_roc)
         plot_runtime_barplot_simple(results, names, labels=labels, dir=plots,
                                     save_path='runtime.png', table=True)
@@ -202,6 +209,12 @@ def main(argv=None):
                                labels=labels, dir=plots, save_path='forest.png',
                                n_foundation=forest_n_foundation,
                                foundation_methods=forest_methods)
+            from medfm.plot_functions import plot_effect_forest_combined
+            plot_effect_forest_combined(plot_effect.data, metrics=('AUC', 'Brier'),
+                                        effect_samples=plot_effect_samples,
+                                        labels=labels, dir=plots, save_path='forest_combined.png',
+                                        n_foundation=forest_n_foundation,
+                                        foundation_methods=forest_methods)
         if gain is not None:
             base_rows = training_rows(next(iter(baseline_files.values())))
             sens_rows = training_rows(next(iter(sensitivity_files.values())))

@@ -291,8 +291,10 @@ def _nice_real_label(value):
 def read_labels(files):
     """Read plot labels from the metadata files stored beside result CSV files.
 
-    Real-data ``dataset`` keys are shortened for report axes; explicit meta
-    ``label`` values and simulation setting labels are kept unchanged.
+    Real-data ``dataset`` keys are shortened for report axes. Simulation labels
+    are normalized to ``Simulation Setting N`` and include the total training
+    sample size, which separates main runs from sensitivity runs. Resampling
+    labels carry the same training-sample note so violin legends can show it.
     """
     import json
     out = {}
@@ -304,8 +306,21 @@ def read_labels(files):
                 m = json.load(fh)
             if m.get('label'):
                 label = m['label']
+                match = re.match(r'^(Setting\s+\d+\+?):\s*(.*)$', label)
+                if match:
+                    setting_id = match.group(1)
+                    n = m.get('n') or {}
+                    train_n = int(n.get('n1_tr', 0)) + int(n.get('n2_tr', 0))
+                    sample = f' ($n_{{train}}={train_n}$)' if train_n else ''
+                    # Main and sensitivity runs are both simulations; the
+                    # training sample size is what separates them.
+                    label = f'Simulation {setting_id}{sample}'
             elif m.get('dataset'):
                 label = _nice_real_label(m['dataset'])
+                n = m.get('n') or {}
+                train_n = int(n.get('n1_tr', 0)) + int(n.get('n2_tr', 0))
+                if train_n:
+                    label += f' ($n_{{train}}={train_n}$)'
         out[sid] = label
     return out
     

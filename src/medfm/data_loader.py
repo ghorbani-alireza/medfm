@@ -237,9 +237,7 @@ def load_blood_gas_data(path):
 	df3 = _read_pickle_auto(data3_path)
 
 	# Step 1: label hypoxemia. SaO2 below 88% is class 1; 88% or above
-	# is class 0. The cutoff comes from the pulse-oximetry bias literature
-	# (Martins et al., 2024, https://doi.org/10.48550/arXiv.2408.04396. 
- 	# The benchmark is	# "hypoxemia or not" label. 
+	# is class 0. The cutoff comes from https://doi.org/10.48550/arXiv.2408.04396. 
 	THRESH_SAO2 = 88.0
 	assert 'SaO2' in df3.columns, "SaO2 column missing"
 	df_temp = df3.copy()

@@ -65,8 +65,8 @@ To set up multiple TabPFN versions in `vendor/`, recreate them with:
 uv run --locked python scripts/setup_vendor.py
 ```
 
-Add `--force` to replace existing copies; otherwise existing copies are skipped. This
-allows the versions to be imported together for side-by-side comparison.
+Existing copies are skipped. This allows the versions to be imported together 
+for side-by-side comparison.
 
 
 ## Foundation models included
@@ -95,18 +95,20 @@ TABPFN_TOKEN = "your_tabpfn_token"
 ```
 
 ### Real Datasets
-For real-data resampling, we used 8 datasets:
+For real-data resampling, we used 8 datasets. The information after cleaning is summarized in the table below.
 
-| Data File | Task (positive class) |  DOI |
-|----------------------------------------|----------------------------------------|--------|
-| `data1_echo_notes.pkl`                 | Abnormal LV systolic report (`-2, -1, 1, 2, 3` vs `0`) | https://doi.org/10.13026/xhrz-ht59 |
-| `data2_blood_glucose_management.pkl`   | Next glucose in 70-180 mg/dL after an insulin event | https://doi.org/10.13026/517s-2q57 |
-| `data3_blood_gas_oximetry.pkl`         | SaO2 < 88% |  https://doi.org/10.13026/phvt-3277 |
-| `data4_sepsis.pkl`                     | Sepsis during ICU stay (Sepsis 2019) | https://doi.org/10.13026/v64v-d857 |
-| `data5_mimic_iv_ed.pkl`                | Hospital admission after an ED stay | https://doi.org/10.13026/5ntk-km72 |
-| `data6_nwicu.pkl`                      | In-hospital mortality (NWICU) | https://doi.org/10.13026/s84w-1829 |
-| `data7_eicu.pkl`                       | In-hospital mortality (eICU-CRD) | https://doi.org/10.13026/C2WM1R |
-| `data8_inspire.pkl`                    | ICU admission within 24 h of surgery | https://doi.org/10.13026/1eay-yc85 |
+| Dataset | Task (positive class) | Rows | Patients | Pos. patients | DOI |
+|---|---|---:|---:|---:|---|
+| 1. Echo notes | Abnormal LV systolic report (`-2, -1, 1, 2, 3` vs `0`) | 35,068 | 19,361 | 39.2% | https://doi.org/10.13026/xhrz-ht59 |
+| 2. Blood glucose management | Next glucose in 70-180 mg/dL after an insulin event | 84,264 | 8,623 | 93.4% | https://doi.org/10.13026/517s-2q57 |
+| 3. Blood gas oximetry | SaO2 < 88% | 49,093 | 44,902 | 5.0% | https://doi.org/10.13026/phvt-3277 |
+| 4. Sepsis | Sepsis during ICU stay (Sepsis 2019) | 40,336 | 40,336 | 7.3% | https://doi.org/10.13026/v64v-d857 |
+| 5. MIMIC-IV-ED | Hospital admission after an ED stay | 425,087 | 205,504 | 52.3% | https://doi.org/10.13026/5ntk-km72 |
+| 6. NWICU | In-hospital mortality (NWICU) | 61,843 | 25,923 | 13.3% | https://doi.org/10.13026/s84w-1829 |
+| 7. eICU-CRD | In-hospital mortality (eICU-CRD) | 200,859 | 139,367 | 10.5% | https://doi.org/10.13026/C2WM1R |
+| 8. INSPIRE | ICU admission within 24 h of surgery | 130,960 | 99,886 | 14.3% | https://doi.org/10.13026/1eay-yc85 |
+
+*Counts are after loader cleaning/filtering. Resampling is patient-disjoint: patients (groups) are split so the same patient never appears in both train and test, and each selected patient contributes one row (`src/medfm/resampling_core.py`, `_group_split` / `_take_patient_rows`). “Pos. patients” is the share of patients with at least one positive record.*
 
 
 The raw records are controlled-access electronic health records and are not
