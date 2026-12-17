@@ -8,6 +8,7 @@ from scipy.special import logit
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedGroupKFold
 
+from .model_definitions import prepare_foundation_models
 from .utils import capture_output, median_impute
 from .execution import initialize_worker, run_logged_iteration
 from . import config
@@ -339,6 +340,8 @@ def evaluate_on_real_data(X, y, n, groups=None, iter=100, g_seed = 2025, *, incl
     if warnings_file is None:
         warnings_file = Path(config.REAL_RESULTS_DIR) / "warnings" / f"{time.time_ns()}.warnings.json"
     worker_dir = Path(warnings_file).with_suffix(".workers")
+    # Download and check checkpoints here, so workers only read cached files.
+    prepare_foundation_models(include_exaone=include_exaone)
     with capture_output(warnings_file, config.REAL_RESULTS_DIR) as (captured_warnings, progress), parallel_config(
         backend="loky", inner_max_num_threads=1, initializer=initialize_worker,
     ):

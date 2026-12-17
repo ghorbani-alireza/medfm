@@ -32,6 +32,7 @@ from .model_definitions import (
 )
 from .utils import (
     read_labels,
+    prevalence_sample_sizes,
     fix_list_columns,
     save_outputs,
     discover_sim,

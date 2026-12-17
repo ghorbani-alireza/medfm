@@ -419,6 +419,12 @@ def load_nwicu_data(path):
 	# used. age is derived from anchor age/year and clipped to 18-90.
 	df = df.loc[:, list(NWICU_FEATURES)].reset_index(drop=True)
 
+	# The source has a 9999999 placeholder that the prepared pickle averaged
+	# with real results, giving 9999999/k (e.g. 5000054.5). No real lab mean
+	# reaches 10,000, so such values are set to missing.
+	lab_cols = [c for c in df.columns if c.startswith("lab_")]
+	df[lab_cols] = df[lab_cols].mask(df[lab_cols] >= 1e4)
+
 	# Step 4: shuffle patient order once, then order the rows by that
 	# permutation. The group key makes resampling sample patients, not rows.
 	rng = np.random.default_rng(42)
@@ -476,6 +482,20 @@ def load_eicu_data(path):
 	#   * teachtype and region, which are constant in this extract.
 	df = df.loc[:, list(EICU_FEATURES)].reset_index(drop=True)
 
+	# APACHE codes "not measured" as -1. Turn it into NaN so the training-median
+	# imputation fills it, instead of the models reading -1 as a real value.
+	# Urine output can never be negative. pH, PaO2, PaCO2 and FiO2 are missing
+	# together (no blood gas taken); abg_measured keeps that information.
+	apache_vars = [
+		"eyes", "motor", "verbal", "meds", "urine", "wbc", "temperature",
+		"respiratoryrate", "sodium", "heartrate", "meanbp", "ph", "hematocrit",
+		"creatinine", "albumin", "pao2", "pco2", "bun", "glucose", "bilirubin",
+		"fio2", "admitsource",
+	]
+	df[apache_vars] = df[apache_vars].replace(-1, np.nan)
+	df["urine"] = df["urine"].mask(df["urine"] < 0)
+	df["abg_measured"] = df["ph"].notna().astype(int)
+
 	# Step 4: shuffle patient order once, then order the rows by that
 	# permutation. The group key makes resampling sample patients, not rows.
 	rng = np.random.default_rng(42)
@@ -523,6 +543,10 @@ def load_inspire_data(path):
 	#   * postoperative labs, which can leak the ICU-admission target;
 	#   * race, which is constant in this extract.
 	df = df.loc[:, list(INSPIRE_FEATURES)].reset_index(drop=True)
+
+	# The prepared pickle stores minutes read as nanoseconds (minutes / 3.6e12);
+	# convert back to hours (median 2.2 h).
+	df["op_duration_h"] = df["op_duration_h"] * 3.6e12 / 60.0
 
 	# Step 4: shuffle patient order once, then order the rows by that
 	# permutation. The group key makes resampling sample patients, not rows.

@@ -792,5 +792,44 @@ def run_tabicl(X_train, X_test, y_train, y_test, random_state=None):
     )
 
 
+################################################################################
+# Checkpoint warm-up before parallel runs
+def prepare_foundation_models(include_exaone=False):
+    """Load every foundation model once in this process before workers start.
 
+    Each runner is fitted on a tiny fake dataset, which downloads and checks a
+    missing checkpoint. Without this, parallel workers can download the same
+    file at once and read it half-written (FileNotFoundError). A private random
+    generator is used, so simulation and resampling results are unchanged.
+    Library output is hidden; a failing model stops the run with its name.
+    """
+    import contextlib
+    import io
+    import warnings
 
+    runners = [
+        ("TabPFN 2.5", run_tabpfn_v25), ("TabPFN 2.6", run_tabpfn_v26),
+        ("TabPFN 3", run_tabpfn_v3), ("TabPFN 3.5", run_tabpfn_v35),
+        ("TabICL v1", run_tabicl_v1), ("TabICL v2", run_tabicl),
+    ]
+    if include_exaone:
+        runners.append(("EXAONE", run_exaone))
+
+    rng = np.random.default_rng(0)
+    X = rng.normal(size=(60, 3)).astype(np.float32)
+    y = np.tile([0, 1], 30)
+    print("Loading foundation-model checkpoints once before the parallel run ...", flush=True)
+    for name, runner in runners:
+        start = perf_counter()
+        try:
+            with warnings.catch_warnings(), \
+                    contextlib.redirect_stdout(io.StringIO()), \
+                    contextlib.redirect_stderr(io.StringIO()):
+                warnings.simplefilter("ignore")
+                runner(X[:40], X[40:], y[:40], y[40:], random_state=0)
+        except Exception as error:
+            raise RuntimeError(
+                f"{name} could not be loaded before the parallel run. Check the "
+                "internet connection and the tokens in .secrets/token.py."
+            ) from error
+        print(f"  {name}: ready ({perf_counter() - start:.1f} s)", flush=True)

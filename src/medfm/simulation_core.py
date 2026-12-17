@@ -27,6 +27,7 @@ from .model_definitions import (
     run_tabicl_v1,
     run_tabicl
 )
+from .model_definitions import prepare_foundation_models
 from .utils import capture_output
 from .execution import initialize_worker, run_logged_iteration
 from . import config
@@ -343,6 +344,8 @@ def evaluate_on_sim_data(n, mu, sigma1, sigma2, df=None, dist="Normal", iter=100
     if warnings_file is None:
         warnings_file = Path(config.SIM_RESULTS_DIR) / "warnings" / f"{time.time_ns()}.warnings.json"
     worker_dir = Path(warnings_file).with_suffix(".workers")
+    # Download and check checkpoints here, so workers only read cached files.
+    prepare_foundation_models(include_exaone=include_exaone)
     with capture_output(warnings_file, config.SIM_RESULTS_DIR) as (captured_warnings, progress), parallel_config(
         backend="loky", inner_max_num_threads=1, initializer=initialize_worker,
     ):

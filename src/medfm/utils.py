@@ -13,6 +13,22 @@ import json
 
 from . import config
 
+def prevalence_sample_sizes(y, total_train=1000, total_test=1000):
+    """Split fixed train/test totals between the classes at the observed prevalence.
+
+    The total number of rows stays the same across datasets, so only the class
+    balance changes. Class counts always add up to the requested totals.
+    Returns the ``n`` dictionary expected by ``evaluate_on_real_data``.
+    """
+    prevalence = float(np.mean(np.asarray(y)))
+    n1_tr = int(round(total_train * (1.0 - prevalence)))
+    n1_te = int(round(total_test * (1.0 - prevalence)))
+    return {
+        'n1_tr': n1_tr, 'n2_tr': total_train - n1_tr,
+        'n1_te': n1_te, 'n2_te': total_test - n1_te,
+    }
+
+
 # string lists into python lists
 def _parse_array(s):
     """Read full JSON arrays, or complete arrays from older result files."""

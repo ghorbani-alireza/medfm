@@ -1,9 +1,10 @@
-# Foundation vs. Classical Classification Models on Medical Tabular Data
+# TabuLr Foundation Models on Medical Tabular Data
 
 **Built with PriorLabs-TabPFN**
 
 Simulations comparing logistic regression, Random Forest, XGBoost,
-CatBoost, QDA, QUADRO, TabPFN (2.5, 2.6, 3, and 3.5), EXAONE Tabular, and TabICL v1/v2.
+CatBoost, QDA, QUADRO (simulations only), TabPFN (2.5, 2.6, 3, and 3.5),
+EXAONE Tabular (pilot only), and TabICL v1/v2.
 Experiments use synthetic scenarios or repeated sampling from eight medical datasets.
 
 ## 1. Prepare the environment
@@ -24,37 +25,15 @@ uv sync --locked --group notebook
 This creates the Python 3.13 environment in `.venv` using `uv.lock`.
 Use this environment for both terminal commands and the notebook.
 
-### Troubleshooting
+Model downloads need tokens in `.secrets/token.py`:
 
-**`uv: command not found`**
-
-If uv is not installed, use the [official installer](https://docs.astral.sh/uv/getting-started/installation/). For Linux:
-
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
+```python
+HF_TOKEN = "your_huggingface_token"
+TABPFN_TOKEN = "your_tabpfn_token"
 ```
 
-If uv is installed but the terminal cannot find it:
-
-```bash
-source "$HOME/.local/bin/env"
-uv --version
-```
-
-**`No locks available` during installation or model download**
-
-On servers with this error, from the project directory, run:
-
-```bash
-export MEDFM_CACHE="$(mktemp -d /tmp/medfm-cache-XXXXXXXX)"
-export UV_CACHE_DIR="$MEDFM_CACHE/uv"
-export TABPFN_MODEL_CACHE_DIR="$MEDFM_CACHE/tabpfn"
-export HF_HOME="$MEDFM_CACHE/huggingface"
-export HF_HUB_CACHE="$HF_HOME/hub"
-export UV_LINK_MODE=copy
-
-uv sync --locked --group notebook
-```
+Setup problems with uv (`uv: command not found`, `No locks available`) are
+covered in [docs/uv_diagnose.md](docs/uv_diagnose.md).
 
 
 ### Vendor setup
@@ -69,7 +48,7 @@ Existing copies are skipped. This allows the versions to be imported together
 for side-by-side comparison.
 
 
-## Foundation models included
+## Tabular foundation models included
 
 Default ensemble settings and pretrained checkpoint filenames:
 
@@ -87,14 +66,8 @@ Checkpoints for both TabICL runners select the original v1 and v2 models using
 the [TabICL API](https://tabicl.readthedocs.io/en/latest/api.html).
 
 
-### Credentials belong in the file `.secrets/token.py`:
+## Real datasets
 
-```python
-HF_TOKEN = "your_huggingface_token"
-TABPFN_TOKEN = "your_tabpfn_token"
-```
-
-### Real Datasets
 For real-data resampling, we used 8 datasets. The information after cleaning is summarized in the table below.
 
 | Dataset | Task (positive class) | Rows | Patients | Pos. patients | DOI |
@@ -108,92 +81,119 @@ For real-data resampling, we used 8 datasets. The information after cleaning is 
 | 7. eICU-CRD | In-hospital mortality (eICU-CRD) | 200,859 | 139,367 | 10.5% | https://doi.org/10.13026/C2WM1R |
 | 8. INSPIRE | ICU admission within 24 h of surgery | 130,960 | 99,886 | 14.3% | https://doi.org/10.13026/1eay-yc85 |
 
-*Counts are after loader cleaning/filtering. Resampling is patient-disjoint: patients (groups) are split so the same patient never appears in both train and test, and each selected patient contributes one row (`src/medfm/resampling_core.py`, `_group_split` / `_take_patient_rows`). “Pos. patients” is the share of patients with at least one positive record.*
+*Counts are after loader cleaning and filtering. "Pos. patients" is the share
+of patients with at least one positive record.*
 
 
 The raw records are controlled-access electronic health records and are not
 redistributed here. Access is governed by the PhysioNet data-use agreements for
-each DOI. The `io/real_data/*.pkl` files used by the loaders must be obtained
+each DOI. The data files in `io/real_data/` used by the loaders must be obtained
 separately and are not part of this repository.
 
 
 
-## 2. Run the full analyses from the terminal
+## 2. Run the analyses from the terminal
 
-The pilot includes all foundation models for setting 2, 20 repetitions, using the normal sequential `simulation()` function:
-
-```bash
-uv run --locked python scripts/run_analysis.py pilot --output io/sim_results/pilot_setting2_new
-```
-
-The pilot also accepts `--repetitions`, `--seed`, and `--settings`. 
-
-
-Main simulation: all nine baseline settings:
+All analyses use one script:
 
 ```bash
-uv run --locked python scripts/run_analysis.py simulation --repetitions 100 --output io/sim_results/main
+uv run --locked python scripts/run_analysis.py <analysis> [options]
 ```
 
-Sensitivity analysis: the nine sensitivity settings:
+| Analysis | What it runs | Results saved in |
+|---|---|---|
+| `simulation` | The nine baseline settings (`1`–`8`, `7+`), one repetition after another | `io/sim_results/main/` |
+| `sensitivity` | The same settings with larger training samples, repetitions in parallel | `io/sim_results/sensitivity/` |
+| `resampling` | The eight real datasets, 1000 training and 1000 test rows split at each dataset's prevalence, in parallel | `io/real_data_results/main/` |
+| `report` | Tables and plots from the saved results; no models are fitted | `io/tables/`, `io/plots/` |
+
+| Option | Used by | Meaning (default) |
+|---|---|---|
+| `--repetitions N` | simulation, sensitivity, resampling | Number of Monte Carlo repetitions (required) |
+| `--seed N` | simulation, sensitivity, resampling | Random seed (2025; sensitivity 12025) |
+| `--settings ID …` | simulation, sensitivity | Run only these settings, e.g. `--settings 2 5 7+` (all) |
+| `--datasets NAME …` | resampling | Run only these datasets: `echo`, `glucose`, `blood_gas`, `sepsis`, `mimic_iv_ed`, `nwicu`, `eicu`, `inspire` (all) |
+| `--jobs N` | sensitivity, resampling | Parallel worker processes (10); `simulation` always runs sequentially |
+| `--setting-file FILE` | simulation, sensitivity | Run your own setting instead of the study's (see section 4) |
+| `--data-file FILE` | resampling | Run your own dataset instead of the study's (see section 4) |
+| `--output DIR` | simulation, sensitivity, resampling | Save results somewhere else (the folder in the table above) |
+| `--results DIR` | report | Report only this folder; tables and plots are saved inside it |
+| `--no-bayes-auc` | report | Hide the Bayes AUC reference in plots |
+
+
+The commands to use for the full analysis:
 
 ```bash
-uv run --locked python scripts/run_analysis.py sensitivity --repetitions 100 --output io/sim_results/sensitivity
+uv run --locked python scripts/run_analysis.py simulation  --repetitions 100
+uv run --locked python scripts/run_analysis.py sensitivity --repetitions 100
+uv run --locked python scripts/run_analysis.py resampling  --repetitions 500
+uv run --locked python scripts/run_analysis.py report
 ```
 
-Real-data resampling: all eight datasets:
+The Setting 2 pilot, which also includes EXAONE, is run in
+`notebooks/run_analysis.ipynb`.
+
+Before a parallel run (`sensitivity` or `resampling`) starts its workers, each foundation model is loaded once on a tiny fake dataset.
+This downloads any missing checkpoint, so no separate download run is needed.
+
+## 3. Tables and plots
+
+`report` without options reports every results folder that exists and saves
+the output by analysis. Tables are:
+
+- `measures.csv`: mean ± SD and Monte Carlo SE (MCSE) of every measure per method.
+- `best_vs_best.csv`: the paired difference, TabPFN 3.5 or TabICL v2 minus the best
+  tree ensemble, as mean, SD and MCSE; the numbers behind the forest plot.
+
+Plots: AUC and Brier violins for each setting or dataset
+(`auc_brier_violin_<name>.png`), runtimes (`runtime.png`), a forest plot of
+TabPFN 3.5 and TabICL v2 against the best tree (`forest_combined.png`) and, for
+sensitivity, the sample-size change heatmaps (`gain_AUC.png`, `gain_Brier.png`).
+
+## 4. Use this framework for your own comparison
+
+Simulation results rarely match the data an applied researcher works with.
+Following the idea of [*translational simulation research*](https://arxiv.org/abs/2510.05800),
+the comparison can be re-run for your own setting by writing one input file.
+The study code itself is not changed.
+
+Write the setting or the data loading in a small Python input file:
+
+- [`examples/my_setting.py`](examples/my_setting.py) defines `SETTING`: class
+  means, covariance matrices, Normal or t distribution, and sample sizes.
+  `SENSITIVITY_N` gives the larger training sizes used by `sensitivity`.
+- [`examples/my_data.py`](examples/my_data.py) defines `load()`, which returns
+  the features `X`, the 0/1 outcome `y` and a patient ID per row. It reads a
+  CSV and includes a cleaning checklist. Patients are never in both the
+  training and the test data.
+
+Fill in the example file, then use the same command as in section 2 with one
+of these two new options:
 
 ```bash
-uv run --locked python scripts/run_analysis.py resampling --repetitions 500 --output io/real_data_results/main
+uv run --locked python scripts/run_analysis.py <analysis> [options]
 ```
 
-To run a subset, add `--settings 2 5` to simulation/sensitivity or `--datasets echo blood_gas` to
-resampling. Each option accepts one or more space-separated values.
+| Option | Example file to fill in | Analyses |
+|---|---|---|
+| `--setting-file FILE` | `examples/my_setting.py` | `simulation`, `sensitivity` |
+| `--data-file FILE` | `examples/my_data.py` | `resampling` |
 
+Results are saved in `io/sim_results/custom/<file name>/` or
+`io/real_data_results/custom/<file name>/`; `report` writes their tables and
+plots to `io/tables/custom/<file name>/` and `io/plots/custom/<file name>/`.
 
-**`FileNotFoundError` for a TabPFN checkpoint during a parallel run** 
-First run one repetition with a single worker to download and verify the models:
+Limits: simulations support multivariate Normal and t distributions only.
+The set of methods is fixed. 
 
-```bash
-uv run --locked python scripts/run_analysis.py simulation --settings 1 --repetitions 1 --jobs 1 --output io/sim_results/worker_download
-```
-
-After it succeeds, retry.
-
-
-Main and sensitivity setting IDs are `1` through `8` also accepts `7+`. Dataset
-names are `echo`, `glucose`, `blood_gas`, `sepsis`, `mimic_iv_ed`, `nwicu`,
-`eicu`, and `inspire`.
-
-## 3. Saved the final results as tables and plots
-
-Reporting uses the saved CSV files, without fitting models or reading raw data:
-
-```bash
-uv run --locked python scripts/run_analysis.py report --results io/sim_results/main
-uv run --locked python scripts/run_analysis.py report --results io/sim_results/sensitivity
-uv run --locked python scripts/run_analysis.py report --results io/real_data_results/main
-```
-
-
-Reports save `tables/` and `plots/` inside the selected results directory. The
-same command works for a saved pilot directory.
-
-Tables are `measures.csv` (per-method mean ± SD with Monte Carlo SE),
-`best_methods.csv` (best and second-best per group, each with its MCSE), and
-`best_vs_best.csv` (the best tree and the selected foundation models per measure,
-their mean values, and the paired foundation-minus-tree effect with its MCSE).
-Forest plots compare TabPFN 3.5 and TabICL v2 with the best tree; pilot forests
-keep their previous top-two view.
-When `--baseline` is given, `sample_size_changes.csv` reports the sensitivity-minus-main
-change in the mean for AUC, Brier and ClassError only; no change-in-MCSE table is
-produced. Both `gain_AUC.png` and `gain_Brier.png` are saved in `plots/`.
 
 
 ## Files
 
 - `src/medfm/`: data loading, settings, model runners, analysis, and reporting.
 - `scripts/`: main function to run analysis and get reports.
+- `examples/`: input files for your own simulation setting or dataset.
+- `docs/`: dataset predictor decisions and uv troubleshooting.
 - `notebooks/run_analysis.ipynb`: model checks, pilot, and reports from saved results.
 
 ## Licenses
