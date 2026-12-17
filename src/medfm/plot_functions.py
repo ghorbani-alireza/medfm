@@ -766,8 +766,8 @@ def plot_runtime_barplot_simple(errors_dict, settings_to_show, labels=None,
     ax.set_xticklabels([DISPLAY_NAMES.get(m, m) for m in methods],
                        rotation=25, ha='right', rotation_mode='anchor', fontsize=17)
     ax.tick_params(axis='y', labelsize=16)
-    ax.set_ylabel('Average runtime (seconds)', fontsize=20)
-    ax.set_title('Average runtime over all settings per method per phase',
+    ax.set_ylabel('Average Runtime (seconds)', fontsize=20)
+    ax.set_title('Average Runtime Over All Settings Per Method Per Phase',
                  fontsize=26, pad=50)
     ax.margins(y=0.18)
     # Leave explicit headroom above the tallest bar so its total-seconds label
@@ -1389,7 +1389,7 @@ def plot_gain_heatmap(gain_frame, metrics=('AUC', 'Brier'), labels=None,
         m = re.search(r'\((\d+)\s*(?:→|->|to)\s*(\d+)', str(sensitivity_note))
         if m:
             title = f'Sample size sensitivity ({m.group(1)} to {m.group(2)} training samples) for {metric}'
-        ax.set_title(title, fontsize=22, pad=28)
+        ax.set_title(_capitalize_words(title), fontsize=22, pad=28)
 
         fig.tight_layout(rect=[0, 0.34, 0.84, 0.98])
         fig.canvas.draw()  # finalize positions (aspect='equal' can adjust axes)
