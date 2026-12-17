@@ -133,29 +133,15 @@ uv run --locked python scripts/run_analysis.py report
 The Setting 2 pilot, which also includes EXAONE, is run in
 `notebooks/run_analysis.ipynb`.
 
-Before a parallel run (`sensitivity` or `resampling`) starts its workers, each foundation model is loaded once on a tiny fake dataset.
-This downloads any missing checkpoint, so no separate download run is needed.
+Before a parallel run (`sensitivity` or `resampling`), each foundation model is loaded once  and this downloads any missing checkpoint.
 
-## 3. Tables and plots
 
-`report` without options reports every results folder that exists and saves
-the output by analysis. Tables are:
 
-- `measures.csv`: mean ± SD and Monte Carlo SE (MCSE) of every measure per method.
-- `best_vs_best.csv`: the paired difference, TabPFN 3.5 or TabICL v2 minus the best
-  tree ensemble, as mean, SD and MCSE; the numbers behind the forest plot.
-
-Plots: AUC and Brier violins for each setting or dataset
-(`auc_brier_violin_<name>.png`), runtimes (`runtime.png`), a forest plot of
-TabPFN 3.5 and TabICL v2 against the best tree (`forest_combined.png`) and, for
-sensitivity, the sample-size change heatmaps (`gain_AUC.png`, `gain_Brier.png`).
-
-## 4. Use this framework for your own comparison
+## 3. Use this framework for your own comparison
 
 Simulation results rarely match the data an applied researcher works with.
 Following the idea of [*translational simulation research*](https://arxiv.org/abs/2510.05800),
 the comparison can be re-run for your own setting by writing one input file.
-The study code itself is not changed.
 
 Write the setting or the data loading in a small Python input file:
 
