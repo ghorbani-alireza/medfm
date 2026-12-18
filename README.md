@@ -114,8 +114,6 @@ uv run --locked python scripts/run_analysis.py <analysis> [options]
 | `--settings ID …` | simulation, sensitivity | Run only these settings, e.g. `--settings 2 5 7+` (all) |
 | `--datasets NAME …` | resampling | Run only these datasets: `echo`, `glucose`, `blood_gas`, `sepsis`, `mimic_iv_ed`, `nwicu`, `eicu`, `inspire` (all) |
 | `--jobs N` | sensitivity, resampling | Parallel worker processes (10); `simulation` always runs sequentially |
-| `--setting-file FILE` | simulation, sensitivity | Run your own setting instead of the study's (see section 4) |
-| `--data-file FILE` | resampling | Run your own dataset instead of the study's (see section 4) |
 | `--output DIR` | simulation, sensitivity, resampling | Save results somewhere else (the folder in the table above) |
 | `--results DIR` | report | Report only this folder; tables and plots are saved inside it |
 | `--no-bayes-auc` | report | Hide the Bayes AUC reference in plots |
@@ -140,18 +138,15 @@ Before a parallel run (`sensitivity` or `resampling`), each foundation model is 
 ## 3. Use this framework for your own comparison
 
 Simulation results rarely match the data an applied researcher works with.
-Following the idea of [*translational simulation research*](https://arxiv.org/abs/2510.05800),
-the comparison can be re-run for your own setting by writing one input file.
+Following the idea of [*translational simulation research*](https://arxiv.org/abs/2510.05800), the comparison can be re-run for your own simualtion setting by writing one input file.
 
 Write the setting or the data loading in a small Python input file:
 
 - [`examples/my_setting.py`](examples/my_setting.py) defines `SETTING`: class
   means, covariance matrices, Normal or t distribution, and sample sizes.
-  `SENSITIVITY_N` gives the larger training sizes used by `sensitivity`.
 - [`examples/my_data.py`](examples/my_data.py) defines `load()`, which returns
   the features `X`, the 0/1 outcome `y` and a patient ID per row. It reads a
-  CSV and includes a cleaning checklist. Patients are never in both the
-  training and the test data.
+  CSV and includes a cleaning checklist. 
 
 Fill in the example file, then use the same command as in section 2 with one
 of these two new options:
